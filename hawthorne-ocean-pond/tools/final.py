@@ -3,15 +3,15 @@ import route
 from route import E,adj,pos,near,START,END,GUESS
 import heapq,pickle,collections
 def traffic(a):
-    for lim,k in((500,1.0),(1000,1.12),(2000,1.5),(3500,2.3),(6000,4.5),(10000,11)):
+    for lim,k in((300,1.0),(600,1.15),(1000,1.5),(2000,2.4),(3500,4.5),(6000,9),(10000,18)):
         if a<lim: return k
-    return 28
+    return 45
 route.traffic=traffic; base=route.cost
 isPL=lambda e:bool(e['name'] and 'Palatka-Lake Butler' in e['name'])
 SR20=lambda e:e['cls']=='cycleway' and not e['name'] and e['g'].coords[0][0]>-82.06 and e['g'].coords[0][1]<29.64
 def cost(e,x):
     if e['k']=='unverified' or SR20(e): return None
-    c=base(e,'paved')
+    c=base(e,'any')
     if e['k']=='road' and not e['inv'] and e['acc']!='bike' and not e['name']: c*=1.8   # unnamed, uncounted: least sure it's public
     return c+x*e['m']
 def key(e): return e['name'] or ('r:'+','.join(e['refs']) if e['refs'] else e['cls'])
@@ -35,12 +35,12 @@ def via(x,*pts):
     for a,b in zip(pts,pts[1:]): out+=dij(a,b,x)
     return out
 def main():
-    s=near(START,('trail',));t=near(END)
+    s=near(START,('road',));t=near(END)
     pl={v for e in E if isPL(e) for v in(e['u'],e['v'])}
     key_=min(pl,key=lambda i:(pos[i][0]+82.031)**2+(pos[i][1]-29.786)**2); print('Keystone join',pos[key_])
     dep=min({e['u'] for e in E if e['name']=='Depot Avenue Rails-to-Trails Bike Path'},key=lambda i:pos[i][0]*-1)
     six=min({e['u'] for e in E if e['name']=='6th Street Rail-Trail'},key=lambda i:-pos[i][1])
-    R={'keystone':via(.8,s,key_,t),'gainesville':via(.6,s,six,t),'direct':via(1.2,s,t)}
+    R={'keystone':via(.6,s,key_,t),'gainesville':via(.6,s,six,t),'direct':via(.6,s,t)}
     for k,P in R.items(): print('\n#####',k); route.show(P)
     pickle.dump(R,open('data/final.pkl','wb'))
     print('\nUS90 near Olustee',{(e['name'],e['aadt']) for e in E if 'Highway 90' in (e['name'] or '') and -82.435<e['g'].coords[0][0]<-82.405})

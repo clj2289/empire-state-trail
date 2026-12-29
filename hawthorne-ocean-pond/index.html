@@ -29,7 +29,7 @@ li i{align-self:stretch;border-radius:3px}li em{font-style:normal;color:#9a3b00;
 @media(max-width:800px){body{display:flex;flex-direction:column;height:auto}#map{height:50vh;flex:none;position:sticky;top:0;z-index:2;order:-1}aside{border:0;overflow:visible}}
 </style></head><body>
 <aside>
-<header><h1>Hawthorne to Ocean Pond</h1><p>By rail trail and quiet road, over FDOT’s 2025 daily traffic counts</p></header>
+<header><h1>Hawthorne to Ocean Pond</h1><p>By rail trail, gravel and quiet road, over FDOT’s 2025 daily traffic counts</p></header>
 <section><h2>Pick a route</h2><div id="routes">Loading routes…</div></section>
 <section><h2>Traffic along this route</h2><div class="bar" id="bar"></div><div id="mix"></div>
 <p class="s" id="surf" style="margin-top:8px"></p>
@@ -46,7 +46,7 @@ li i{align-self:stretch;border-radius:3px}li em{font-style:normal;color:#9a3b00;
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const B=[['trail','Trail or bike path','#12905a'],['none','No count, likely quiet','#8b9aa3'],[1000,'Under 1,000 a day','#3b8fd0'],[2000,'1,000 to 1,999','#f0b429'],[5000,'2,000 to 4,999','#ee7a1c'],[1e9,'5,000 and up','#b5122b']];
 const band=l=>['trail','sidepath','crossing'].includes(l.k)?0:l.a==null?1:B.findIndex((b,i)=>i>1&&l.a<b[0]);
-const M={gainesville:['Gainesville trails','Recommended. Longest, but most trail and least time on busy roads.'],keystone:['Keystone rail trail','Shorter, with 11 miles of the Palatka–Lake Butler trail. Has dirt.'],direct:['Direct back roads','Shortest, almost no trail. Has dirt.']};
+const M={gainesville:['Gainesville trails','Recommended. Longest, but by far the most trail. Mostly paved until Gainesville, gravel possible after.'],keystone:['Keystone rail trail','11 miles of the Palatka–Lake Butler trail, then back roads through Raiford.'],direct:['Direct back roads','Shortest and never in a city, but almost no trail.']};
 const map=L.map('map',{preferCanvas:true,zoomSnap:.5}).setView([29.92,-82.25],10);map.attributionControl.setPrefix('').addAttribution('FDOT 2025, © OpenStreetMap contributors, Overture');
 ['ground','quiet','traffic','route'].forEach((p,i)=>map.createPane(p).style.zIndex=300+i*40);
 const cv={};for(const p of['ground','quiet','traffic','route'])cv[p]=L.canvas({pane:p,tolerance:5});
@@ -81,7 +81,7 @@ $('save').onclick=async()=>{if(!cur)return;const f=`hawthorne-ocean-pond-${cur.i
  R=await get('routes');const order=['gainesville','keystone','direct'];R.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
  $('routes').innerHTML=R.map(r=>`<button class="r" data-id="${r.id}"><b><span style="font-size:16px;color:inherit">${M[r.id][0]}</span>${n1(len(r.legs,()=>1))} mi</b><span>${M[r.id][1]}</span><span>${n1(len(r.legs,l=>band(l)==0))} mi off road, ${n1(len(r.legs,l=>l.a>=2000))} mi on roads with 2,000+ a day</span></button>`).join('');
  show('gainesville');const c0=R[0].legs,z=c0.at(-1).c.at(-1);
- for(const[p,t,d]of[[c0[0].c[0],'Hawthorne trailhead','right'],[z,'Ocean Pond Campground','left']])L.circleMarker(p,{radius:8,color:'#fff',weight:3,fillColor:'#10201a',fillOpacity:1,pane:'markerPane',renderer:L.svg({pane:'markerPane'}),interactive:false}).addTo(map).bindTooltip(t,{permanent:true,direction:d,className:'town',offset:[d=='left'?-8:8,0]});
+ for(const[p,t,d]of[[c0[0].c[0],'Hawthorne','right'],[z,'Ocean Pond Campground','left']])L.circleMarker(p,{radius:8,color:'#fff',weight:3,fillColor:'#10201a',fillOpacity:1,pane:'markerPane',renderer:L.svg({pane:'markerPane'}),interactive:false}).addTo(map).bindTooltip(t,{permanent:true,direction:d,className:'town',offset:[d=='left'?-8:8,0]});
  for(const[t,a,b]of[['Gainesville',29.652,-82.325],['Alachua',29.7895,-82.4875],['Starke',29.944,-82.11],['Macclenny',30.282,-82.122],['Lake Butler',30.0227,-82.3396],['Keystone Heights',29.786,-82.0315],['Waldo',29.79,-82.167],['Hampton',29.8645,-82.131],['Brooker',29.889,-82.333],['Worthington Springs',29.929,-82.423],['Raiford',30.064,-82.2365],['La Crosse',29.843,-82.405],['Olustee',30.204,-82.4287],['Melrose',29.709,-82.05]])L.tooltip({permanent:true,direction:'center',className:'town'}).setLatLng([a,b]).setContent(t).addTo(map);
  const[A,U,V,T,W,F]=await Promise.all(['aadt','uncounted','private','trails','water','forest'].map(get));
  L.polygon(F,{renderer:cv.ground,stroke:false,fillColor:'#cfe3c8',fillOpacity:.8,interactive:false}).addTo(map);
