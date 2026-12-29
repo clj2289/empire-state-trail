@@ -9,6 +9,8 @@ def traffic(a):
     return 16
 GUESS=dict(tertiary=900,secondary=3000,primary=8000,trunk=15000,unclassified=150,residential=100,living_street=50,service=50,track=10)
 def kind(e):
+    if e.get('side') and e['acc'] not in('private','nobike','restricted') and e['cls'] not in('steps','bridleway'): return 'side' if (e['cls'] in('cycleway','path') or e['acc']=='bike') else ('crossing' if e['m']<15 else None)
+    if not e['name'] and e['cls']=='footway' and e['sub']=='sidewalk' and e['acc']=='bike': return 'side'
     c,a=e['cls'],e['acc']
     if a in('private','nobike','restricted') or c in('motorway','steps','bridleway','unknown'): return None
     if e['sub'] in('driveway','parking_aisle','drive_through','alley'): return None
@@ -28,7 +30,7 @@ def cost(e,mode):
     elif k=='forest': base=1.6; un=e['surf']!='paved' 
     elif k=='unverified': base=12
     else:
-        a=e['aadt'] if e['aadt'] is not None else GUESS[e['cls']]; base=traffic(a)
+        a=e['aadt'] if e['aadt'] is not None else GUESS.get(e['cls'],100); base=traffic(a)
         if e['aadt'] is None and e['cls'] in('residential','unclassified') and e['surf'] is None: rough=1.6 if mode=='paved' else 1.05
     if un: rough=3.5 if mode=='paved' else 1.15
     return m*base*rough
@@ -37,7 +39,7 @@ adj=collections.defaultdict(list)
 for n,e in enumerate(E):
     if e['k']:
         adj[e['u']].append((e['v'],n,1))
-        if e['back'] or e['k'] in('trail','sidepath','crossing'): adj[e['v']].append((e['u'],n,-1))
+        if e['back'] or e['k'] in('trail','sidepath','crossing','side'): adj[e['v']].append((e['u'],n,-1))
 pos={}
 for e in E:
     if e['k']: c=e['g'].coords; pos[e['u']]=c[0]; pos[e['v']]=c[-1]

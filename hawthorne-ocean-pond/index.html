@@ -36,7 +36,7 @@ li i{align-self:stretch;border-radius:3px}li em{font-style:normal;color:#9a3b00;
 <section><h2>Traffic along this route</h2><div class="bar" id="bar"></div><div id="mix"></div>
 <p class="s" id="surf" style="margin-top:8px"></p>
 <button id="save">Save GPX</button> <span class="s" id="msg" role="status"></span></section>
-<section><h2>Map layers</h2><p class="s">Numbers are vehicles per day (AADT). Dark tags are on your route, green tags name the rail trails. Zoom in to see more. No number means FDOT has no count.</p><div id="layers"></div></section>
+<section><h2>Map layers</h2><p class="s">Numbers are vehicles per day (AADT). Only named, off-road trails count as trail; sidewalks and bike lanes count as the road beside them. Dark tags are on your route, green tags name the rail trails. Zoom in to see more. No number means FDOT has no count.</p><div id="layers"></div></section>
 <section><h2>Check before you ride</h2>
 <p class="s">None of these routes uses a road OpenStreetMap marks private. “Confirm public” means FDOT has no record of the road, so nothing independent shows it’s public. Tap one for a Street View link.</p>
 <p class="s">The last miles use National Forest Road 732, which may be sand. US 90 avoids it but carries 7,700 vehicles a day there.</p></section>
@@ -46,9 +46,9 @@ li i{align-self:stretch;border-radius:3px}li em{font-style:normal;color:#9a3b00;
 <script src="vendor/leaflet.js"></script>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-const B=[['rail','Rail trail','#00904c'],['trail','Other bike path','#8fce5c'],['none','No count, likely quiet','#8b9aa3'],[500,'Under 500 a day','#6cbcec'],[1000,'500 to 999','#2468b8'],[2000,'1,000 to 1,999','#f0b429'],[5000,'2,000 to 4,999','#ee7a1c'],[1e9,'5,000 and up','#b5122b']];
-const band=l=>['trail','sidepath','crossing'].includes(l.k)?(l.r?0:1):l.a==null?2:B.findIndex((b,i)=>i>2&&l.a<b[0]);
-const M={quiet:['Quietest','Recommended. Rail trail to Gainesville, then the lowest-traffic roads north.'],shorter:['Shorter','Same trails, 10 miles less, but more time on roads over your limit.']};
+const B=[['rail','Rail trail','#00904c'],['trail','Other named trail','#8fce5c'],['none','No count, likely quiet','#8b9aa3'],[500,'Under 500 a day','#6cbcec'],[1000,'500 to 999','#2468b8'],[2000,'1,000 to 1,999','#f0b429'],[5000,'2,000 to 4,999','#ee7a1c'],[1e9,'5,000 and up','#b5122b']];
+const band=l=>l.k=='trail'?(l.r?0:1):l.a==null?2:B.findIndex((b,i)=>i>2&&l.a<b[0]);
+const M={trailstart:['Trail start','Recommended. First 8 miles on the Gainesville–Hawthorne trail, then quiet roads. Skips the city.'],direct:['Back roads','Shorter, all on roads, with no trail.']};
 const map=L.map('map',{preferCanvas:true,zoomSnap:.5,minZoom:8,maxZoom:17}).setView([29.92,-82.25],10);map.attributionControl.setPrefix('').addAttribution('FDOT 2025, © OpenStreetMap contributors, Overture');
 const NP=map.createPane('nums');NP.style.zIndex=660;NP.style.pointerEvents='none';
 ['ground','quiet','traffic','route'].forEach((p,i)=>map.createPane(p).style.zIndex=300+i*40);
@@ -56,7 +56,7 @@ const cv={};for(const p of['ground','quiet','traffic','route'])cv[p]=L.canvas({p
 // Only one canvas gets clicks, so hit-test every layer from the map itself.
 const hits=[];let R,cur,rl,sel;const lay={};
 const len=(l,f)=>l.reduce((s,x)=>s+(f(x)?x.m:0),0),n1=x=>x.toFixed(1);
-const info=l=>{const q=l.c[l.c.length>>1];return `<b>${esc(l.n)}</b><br>${l.m.toFixed(2)} mi on this route<br>${l.a!=null?l.a.toLocaleString()+' vehicles a day'+(l.t?`, ${l.t}% trucks`:''):band(l)>1?'No FDOT count, likely quiet':(l.r?'Rail trail, no cars':'Bike path, no cars')}<br>Surface: ${{paved:'paved',unpaved:'unpaved',unknown:'not mapped'}[l.s]}${l.pub=='check'?'<br><b>Confirm this road is public</b>':''}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${q[0]},${q[1]}">Street View here</a>`};
+const info=l=>{const q=l.c[l.c.length>>1];return `<b>${esc(l.n)}</b><br>${l.m.toFixed(2)} mi on this route<br>${l.a!=null?l.a.toLocaleString()+' vehicles a day'+(l.t?`, ${l.t}% trucks`:''):band(l)>1?'No FDOT count, likely quiet':(l.r?'Rail trail, no cars':'Named trail, no cars')}<br>Surface: ${{paved:'paved',unpaved:'unpaved',unknown:'not mapped'}[l.s]}${l.pub=='check'?'<br><b>Confirm this road is public</b>':''}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${q[0]},${q[1]}">Street View here</a>`};
 // Traffic numbers: route tags first, then other roads, skipping any that would overlap.
 const TX=['','','','#1a7199','#1d4f96','#7d5600','#a84600','#9c0f26'],towns=[];const FR=[.5];for(let i=1;i<20;i++)FR.push(.5-i*.025,.5+i*.025);let AD=[],NT=[];
 const at=(c,f)=>{const P=c.map(q=>map.latLngToContainerPoint(q));let t=0,d=[0];for(let i=1;i<P.length;i++)d.push(t+=P[i].distanceTo(P[i-1]));const g=t*f;let i=1;while(i<P.length-1&&d[i]<g)i++;const k=(g-d[i-1])/((d[i]-d[i-1])||1);return P[i-1].add(P[i].subtract(P[i-1]).multiplyBy(k))};
@@ -84,7 +84,7 @@ function show(id){cur=R.find(r=>r.id==id);if(rl)rl.remove();if(sel){sel.remove()
  document.querySelectorAll('.r').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==id));
  const T=len(g,()=>1),v=B.map((_,i)=>len(g,l=>band(l)==i));
  $('bar').innerHTML=v.map((x,i)=>`<i style="width:${x/T*100}%;background:${B[i][2]}"></i>`).join('');
- $('mix').innerHTML=v.map((x,i)=>`<div class="k"><i style="background:${B[i][2]}"></i>${B[i][1]}<b>${n1(x)} mi</b></div>`).join('');
+ $('mix').innerHTML=v.map((x,i)=>x<.05?'':`<div class="k"><i style="background:${B[i][2]}"></i>${B[i][1]}<b>${n1(x)} mi</b></div>`).join('');
  $('surf').textContent=`Surface: ${n1(len(g,l=>l.s=='paved'))} mi paved, ${n1(len(g,l=>l.s=='unpaved'))} mi unpaved, ${n1(len(g,l=>l.s=='unknown'))} mi not mapped. Confirm public access on ${n1(len(g,l=>l.pub=='check'))} mi.`;
  let d=0;$('legs').innerHTML=g.map((l,i)=>{const h=l.m<.05?'':`<li><button data-i="${i}"><i style="background:${B[band(l)][2]}"></i><span>${n1(d)}</span><span>${esc(l.n)}${l.a>=1000?'<em>1,000 or more a day</em>':''}${l.pub=='check'?'<em>Confirm public</em>':''}${l.s=='unpaved'?'<em>Unpaved</em>':''}</span><span>${l.m.toFixed(1)} mi${l.a!=null?' · '+l.a.toLocaleString():''}</span></button></li>`;d+=l.m;return h}).join('');
  map.fitBounds(L.latLngBounds(g.flatMap(l=>l.c)),{padding:[24,24]});nums()}
@@ -100,22 +100,22 @@ let dl=null;self.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{});
 $('save').onclick=async()=>{if(!cur)return;const f=`hawthorne-ocean-pond-${cur.id}.gpx`,x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="route map" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Hawthorne to Ocean Pond, ${M[cur.id][0]}</name><trkseg>${cur.legs.flatMap(l=>l.c).map(q=>`<trkpt lat="${q[0]}" lon="${q[1]}"/>`).join('')}</trkseg></trk></gpx>`;
  try{if(dl)await dl.save({filename:f,data:x});else if(self.claude)throw 0;else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/gpx+xml'}));a.download=f;a.click()}$('msg').textContent='Saved'}catch{$('msg').textContent='Couldn’t save the file here.'}};
 (async()=>{try{
- R=await get('routes');const order=['quiet','shorter'];R.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
- $('routes').innerHTML=R.map(r=>`<button class="r" data-id="${r.id}"><b><span style="font-size:16px;color:inherit">${M[r.id][0]}</span>${n1(len(r.legs,()=>1))} mi</b><span>${M[r.id][1]}</span><span>${n1(len(r.legs,l=>band(l)==0))} mi rail trail, ${n1(len(r.legs,l=>band(l)==1))} mi other bike path,  ${n1(len(r.legs,l=>l.a>=1000))} mi on roads with 1,000+ a day</span></button>`).join('');
- towns.push(['Ocean Pond Campground',30.24,-82.5],['Hawthorne',29.592,-82.05]);show('quiet');const c0=R[0].legs,z=c0.at(-1).c.at(-1);
+ R=await get('routes');const order=['trailstart','direct'];R.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+ $('routes').innerHTML=R.map(r=>`<button class="r" data-id="${r.id}"><b><span style="font-size:16px;color:inherit">${M[r.id][0]}</span>${n1(len(r.legs,()=>1))} mi</b><span>${M[r.id][1]}</span><span>${n1(len(r.legs,l=>band(l)==0))} mi rail trail, ${n1(len(r.legs,l=>l.a>=1000))} mi on roads with 1,000+ a day</span></button>`).join('');
+ towns.push(['Ocean Pond Campground',30.24,-82.5],['Hawthorne',29.592,-82.05]);show('trailstart');const c0=R[0].legs,z=c0.at(-1).c.at(-1);
  for(const[p,t,d]of[[c0[0].c[0],'Hawthorne','right'],[z,'Ocean Pond Campground','left']])L.circleMarker(p,{radius:8,color:'#fff',weight:3,fillColor:'#10201a',fillOpacity:1,pane:'markerPane',renderer:L.svg({pane:'markerPane'}),interactive:false}).addTo(map).bindTooltip(t,{permanent:true,direction:d,className:'town',offset:[d=='left'?-8:8,0]});
  for(const[t,a,b]of[['Gainesville',29.652,-82.325],['Alachua',29.7895,-82.4875],['Starke',29.944,-82.11],['Macclenny',30.282,-82.122],['Lake Butler',30.0227,-82.3396],['Keystone Heights',29.786,-82.0315],['Waldo',29.79,-82.167],['Hampton',29.8645,-82.131],['Brooker',29.889,-82.333],['Worthington Springs',29.929,-82.423],['Raiford',30.064,-82.2365],['La Crosse',29.843,-82.405],['Olustee',30.204,-82.4287],['Melrose',29.709,-82.05],['Interlachen',29.624,-81.89]])towns.push([t,a,b]),L.tooltip({permanent:true,direction:'center',className:'town'}).setLatLng([a,b]).setContent(t).addTo(map);
  const[A,U,V,T,W,F,N]=await Promise.all(['aadt','uncounted','private','trails','water','forest','named-trails'].map(get));
  L.polygon(F,{renderer:cv.ground,stroke:false,fillColor:'#cfe3c8',fillOpacity:.8,interactive:false}).addTo(map);
  W.forEach(w=>w.c.length&&L.polygon(w.c.map(x=>[x]),{renderer:cv.ground,stroke:false,fillColor:'#a9d0e6',fillOpacity:1,interactive:false}).addTo(map));
  const tr=L.layerGroup();A.sort((a,b)=>a.a-b.a).forEach(r=>line(r.c,'traffic',{color:B[band(r)][2],weight:r.a<1000?1.8:r.a<5000?2.5:3.5,opacity:.8}).addTo(tr));
- AD=A;NT=N;const rail=L.layerGroup();for(const x of N){line(x.c,'traffic',{color:'#fff',weight:x.r?8:5}).addTo(rail);line(x.c,'traffic',{color:x.r?'#00904c':'#8fce5c',weight:x.r?5:3}).addTo(rail)}const none={addTo(){},remove(){}};const defs=[['n','Vehicles per day (numbers)','#10201a',none,1],['t','FDOT traffic counts','#ee7a1c',tr,1],['r','Rail trails','#00904c',rail,1],['tr','Other trails and bike paths','#8fce5c',line(T,'quiet',{color:'#8fce5c',weight:2}),1],['u','Uncounted roads near the routes','#8b9aa3',line(U,'quiet',{color:'#8b9aa3',weight:1,opacity:.6}),1],['p','Roads marked private','#7b2fa0',line(V,'quiet',{color:'#7b2fa0',weight:2.5}),0]];
+ AD=A;NT=N;const rail=L.layerGroup();for(const x of N){line(x.c,'traffic',{color:'#fff',weight:x.r?8:5}).addTo(rail);line(x.c,'traffic',{color:x.r?'#00904c':'#8fce5c',weight:x.r?5:3}).addTo(rail)}const none={addTo(){},remove(){}};const defs=[['n','Vehicles per day (numbers)','#10201a',none,1],['t','FDOT traffic counts','#ee7a1c',tr,1],['r','Rail trails','#00904c',rail,1],['tr','Other named trails','#8fce5c',line(T,'quiet',{color:'#8fce5c',weight:2}),1],['u','Uncounted roads near the routes','#8b9aa3',line(U,'quiet',{color:'#8b9aa3',weight:1,opacity:.6}),1],['p','Roads marked private','#7b2fa0',line(V,'quiet',{color:'#7b2fa0',weight:2.5}),0]];
  $('layers').innerHTML=defs.map(d=>`<label class="k"><input type="checkbox" id="l-${d[0]}" ${d[4]?'checked':''}><i style="background:${d[2]}"></i>${d[1]}</label>`).join('');
  defs.forEach(d=>{const i=$('l-'+d[0]);if(i.checked)d[3].addTo(map);i.onchange=()=>{i.checked?d[3].addTo(map):d[3].remove();nums()}});nums();
  const PV=V.map(c=>({c}));
  map.on('click',e=>{let r=near(cur.legs,e.latlng,12),h;if(r)h=info(r);
   else if($('l-p').checked&&near(PV,e.latlng,8))h='<b>Marked private</b><br>Tagged private in OpenStreetMap';
-  else if($('l-r').checked&&(r=near(N,e.latlng,8)))h=`<b>${esc(r.n)}</b><br>${r.r?'Rail trail':'Paved path beside the highway'}, no cars`;
+  else if($('l-r').checked&&(r=near(N,e.latlng,8)))h=`<b>${esc(r.n)}</b><br>${r.r?'Rail trail':'Mapped as a separate path beside the highway. Not checked on the ground.'}`;
   else if($('l-t').checked&&(r=near(A,e.latlng,10)))h=`<b>${r.a.toLocaleString()} vehicles a day</b><br>${esc(r.f)} to ${esc(r.o)}<br>${r.t}% trucks. FDOT site ${esc(r.s)}, roadway ${esc(r.r)}`;
   if(h)L.popup().setLatLng(e.latlng).setContent(h).openOn(map)});
  document.body.dataset.ready=1;

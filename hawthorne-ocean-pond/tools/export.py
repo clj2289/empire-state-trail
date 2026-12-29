@@ -22,7 +22,7 @@ for rid,P in R.items():
     legs=[]
     for n,d in P:
         e=E[n]; c=rnd(e['g'].coords)[::d]
-        nm=('Palatka to Hawthorne path (SR 20)' if SR20(e) else e['name']) or (('Road '+'/'.join(e['refs'])) if e['refs'] else {'trail':'Bike path','sidepath':'Roadside bike path','crossing':'Crossing','forest':'Campground / forest road'}.get(e['k'],'Unnamed road'))
+        nm=('Sidewalk beside '+e['side'] if e['k']=='side' and e['side'] else 'Palatka to Hawthorne path (SR 20)' if SR20(e) else e['name']) or (('Road '+'/'.join(e['refs'])) if e['refs'] else {'trail':'Bike path','sidepath':'Roadside bike path','crossing':'Crossing','forest':'Campground / forest road'}.get(e['k'],'Unnamed road'))
         pub='trail' if e['k'] in('trail','sidepath','crossing') else 'fdot' if e['inv'] else 'forest' if e['k']=='forest' or 'National Forest' in nm else 'tagged' if e['acc'] in('public','bike') else 'check'
         s='paved' if e['k'] in('trail','sidepath') else SUR.get(e['surf'],'unknown')
         k=dict(n=nm,k=e['k'],r=int(e['name'] in RAIL and e['k']=='trail'),a=e['aadt'],t=e.get('truck'),pub=pub,s=s)
@@ -36,7 +36,7 @@ for rid,P in R.items():
     gap=max(abs(a['c'][-1][0]-b['c'][0][0])+abs(a['c'][-1][1]-b['c'][0][1]) for a,b in zip(legs,legs[1:]))
     print(rid,'total',f(lambda l:1),'trail',f(lambda l:l['k'] in('trail','sidepath')),'uncounted road',f(lambda l:l['k'] in('road','forest') and l['a'] is None),'<1000',f(lambda l:l['a'] is not None and l['a']<1000),'1000-2000',f(lambda l:l['a'] and 1000<=l['a']<2000),'500-999',f(lambda l:l['a'] and 500<=l['a']<1000),'>=1000',f(lambda l:l['a'] and l['a']>=1000),'>=2000',f(lambda l:l['a'] and l['a']>=2000),'>=5000',f(lambda l:l['a'] and l['a']>=5000),'check-private',f(lambda l:l['pub']=='check'),'surf?',f(lambda l:l['s']=='unknown'),'unpaved',f(lambda l:l['s']=='unpaved'),'gap',gap,'private-tagged',sum(E[n]['acc']=='private' for n,_ in P))
     pts=[(q[1],q[0]) for l in legs for q in l['c']]
-    names={'quiet':'Quietest','shorter':'Shorter'}
+    names={'trailstart':'Trail start','direct':'Back roads'}
     open(f'{O}/{rid}.gpx','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="route planner" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Hawthorne to Ocean Pond - %s</name><trkseg>\n'%names[rid]+'\n'.join(f'<trkpt lat="{y}" lon="{x}"/>' for x,y in pts)+'\n</trkseg></trk></gpx>\n')
 dump('routes',out)
 # aadt
@@ -56,7 +56,7 @@ dump('uncounted',grp(lambda e:e['k']=='road' and e['aadt'] is None))
 dump('private',grp(lambda e:e['acc']=='private' and e['cls'] in('residential','service','track','unclassified','tertiary','secondary') and e['sub'] not in('driveway','parking_aisle') and e['m']>60))
 def merged(L,tol=.00005):
     m=shapely.line_merge(shapely.union_all(L)); return [rnd(x.simplify(tol).coords) for x in getattr(m,'geoms',[m])]
-dump('trails',merged([e['g'] for e in E if e['k']=='trail' and e['name'] not in RAIL and B.intersects(e['g'])]))
+dump('trails',merged([e['g'] for e in E if e['k']=='trail' and e['name'] and e['name'] not in RAIL and B.intersects(e['g'])]))
 RT=[]
 for raw,nice in RAIL.items():
     L=[e for e in E if e['name']==raw and e['k']=='trail']; print(nice,round(sum(e['m'] for e in L)/1609,1),'mi')
