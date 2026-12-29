@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Rodman to Southwood</title>
-<meta name="claude:search" content="Bike route map from Rodman Campground to Southwood in Tallahassee, Florida, drawn over FDOT 2025 traffic volumes. Compares the lowest-traffic and mostly paved routes by average cars a day per mile, with trails, private-access checks and GPX download. Light map with a side panel and turn list.">
+<meta name="claude:search" content="Bike route map from Rodman Campground to Southwood in Tallahassee, Florida, drawn over FDOT 2025 traffic volumes. Compares lowest-traffic and mostly paved routes, direct or by Ocean Pond Campground, by average cars a day per mile, with trails, private-access checks and GPX download. Light map with a side panel and turn list.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <style>
@@ -48,7 +48,8 @@ li i{align-self:stretch;border-radius:3px}li em{font-style:normal;color:#9a3b00;
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const B=[['rail','Rail trail','#00904c'],['trail','Other named trail','#8fce5c'],['none','No count, likely quiet','#8b9aa3'],[500,'Under 500 a day','#6cbcec'],[1000,'500 to 999','#2468b8'],[2000,'1,000 to 1,999','#f0b429'],[5000,'2,000 to 4,999','#ee7a1c'],[1e9,'5,000 and up','#b5122b']];
 const band=l=>l.k=='trail'?(l.r?0:1):l.a==null?2:B.findIndex((b,i)=>i>2&&l.a<b[0]);
-const M={low:['Lowest traffic','The fewest cars I could find. About 40 miles are dirt, so expect slow going after rain.'],paved:['Mostly paved','Only 6 miles of known dirt, but more cars.']};
+const M={low:['Lowest traffic','The fewest cars I could find. About 40 miles are dirt, so expect slow going after rain.'],paved:['Mostly paved','Only 6 miles of known dirt, but more cars.'],
+pond:['By Ocean Pond, lowest traffic','Stops at Ocean Pond Campground at mile 105. The most dirt, about 52 miles.'],pondpaved:['By Ocean Pond, mostly paved','Ocean Pond Campground at mile 103, with about 10 miles of dirt.']};
 const map=L.map('map',{preferCanvas:true,zoomSnap:.5,minZoom:7,maxZoom:17}).setView([30,-83],8);map.attributionControl.setPrefix('').addAttribution('FDOT 2025, © OpenStreetMap contributors, Overture');
 const NP=map.createPane('nums');NP.style.zIndex=660;NP.style.pointerEvents='none';
 ['ground','quiet','traffic','route'].forEach((p,i)=>map.createPane(p).style.zIndex=300+i*40);
@@ -103,7 +104,7 @@ $('save').onclick=async()=>{if(!cur)return;const f=`rodman-southwood-${cur.id}.g
  R=await get('routes');
  $('routes').innerHTML=R.map(r=>`<button class="r" data-id="${r.id}"><b><span style="font-size:16px;color:inherit">${M[r.id][0]}</span>${n1(len(r.legs,()=>1))} mi</b><span>${M[r.id][1]}</span><span style="color:inherit;font-weight:600">${avg(r.legs)} cars a day, average per mile</span><span>${n1(len(r.legs,l=>l.k=='trail'))} mi trail, ${n1(len(r.legs,l=>l.a>=1000))} mi on roads with 1,000+ a day</span></button>`).join('');
  show('low');const c0=R[0].legs,z=c0.at(-1).c.at(-1),dot=(p,t,d,c='#10201a')=>L.circleMarker(p,{radius:8,color:'#fff',weight:3,fillColor:c,fillOpacity:1,pane:'markerPane',renderer:mk,interactive:false}).addTo(map).bindTooltip(t,{permanent:true,direction:d,className:'town',offset:[d=='left'?-8:8,0]}),mk=L.svg({pane:'markerPane'});
- dot(c0[0].c[0],'Rodman Campground','left');dot(z,'Southwood','left');towns.push(['Rodman Campground',29.52,-81.95],['Southwood',30.39,-84.3]);
+ dot(c0[0].c[0],'Rodman Campground','left');dot(z,'Southwood','left');L.circleMarker([30.23875,-82.43292],{radius:7,color:'#fff',weight:2,fillColor:'#7a1f6b',fillOpacity:1,pane:'markerPane',renderer:mk,interactive:false}).addTo(map).bindTooltip('Ocean Pond',{permanent:true,direction:'top',className:'town',offset:[0,-6]});towns.push(['Ocean Pond',30.3,-82.433],['Rodman Campground',29.52,-81.95],['Southwood',30.39,-84.3]);
  for(const[t,a,b]of[['Gainesville',29.652,-82.325],['Alachua',29.7895,-82.4875],['Starke',29.944,-82.11],['Branford',29.96,-82.928],['Lamont',30.377,-83.813],['Woodville',30.314,-84.247],['Lake City',30.19,-82.64],['Live Oak',30.295,-82.984],['Madison',30.469,-83.413],['Greenville',30.469,-83.63],['Monticello',30.545,-83.87],['Tallahassee',30.44,-84.28],['White Springs',30.33,-82.759],['Palatka',29.648,-81.638],['Florahome',29.732,-81.885],['Perry',30.117,-83.582],['Mayo',30.053,-83.175],['High Springs',29.827,-82.597],['Macclenny',30.282,-82.122],['Lake Butler',30.0227,-82.3396],['Keystone Heights',29.786,-82.0315],['Waldo',29.79,-82.167],['Hampton',29.8645,-82.131],['Brooker',29.889,-82.333],['Worthington Springs',29.929,-82.423],['Raiford',30.064,-82.2365],['La Crosse',29.843,-82.405],['Olustee',30.204,-82.4287],['Melrose',29.709,-82.05],['Interlachen',29.624,-81.89]])towns.push([t,a,b]),L.tooltip({permanent:true,direction:'center',className:['Starke','Lake City','Madison','Tallahassee','Palatka'].includes(t)?'town':'town sm'}).setLatLng([a,b]).setContent(t).addTo(map);
  const[A,U,V,T,W,F,N]=await Promise.all(['aadt','uncounted','private','trails','water','forest','named-trails'].map(get));
  L.polygon(F,{renderer:cv.ground,stroke:false,fillColor:'#cfe3c8',fillOpacity:.8,interactive:false}).addTo(map);

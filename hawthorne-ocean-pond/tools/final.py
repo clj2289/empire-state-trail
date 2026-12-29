@@ -95,15 +95,21 @@ def expo(P):
     q=summ(P); t=sum(cars(E[n])*E[n]['m'] for n,_ in P)/1609.344; mx=collections.Counter()
     for n,_ in P: mx[E[n]['aadt'] or 0]+=E[n]['m']/1609.344
     return dict(avg=round(t/q['mi']),total=round(t),top=max(a for a,m in mx.items() if m>.1),counted=round(sum((E[n]['aadt'] or 0)*E[n]['m'] for n,_ in P if E[n]['k']!='trail')/1609.344),**q)
+WANT=('low','paved','pond','pondpaved'); OUT='data/final.pkl'
 if __name__=='__main__':
     import multiprocessing as mp
     ST=dict(STOPS,starke=(-82.1062,29.9575),koa=(-82.1197,29.9321),blanche=(-82.6373,30.191),lc75=(-82.6864,30.1818),monti=(-83.8746,30.5453),mad10=(-83.3572,30.3983))
     ok={x for e in E if e['k']=='road' for x in(e['u'],e['v'])}
     N={k:min(ok,key=lambda i:((pos[i][0]-p[0])*.866)**2+(pos[i][1]-p[1])**2) for k,p in ST.items()}
-    J=dict(low=(15.,4.),paved=(15.,12.))   # K: cars that cost as much as riding a mile again; DM: dirt penalty
+    N['op']=near(END)
+    # K: cars that cost as much as riding a mile again; DM: dirt penalty
+    J=[('low',(('rodman','southwood'),),15.,4.),('paved',(('rodman','southwood'),),15.,12.),('pond',(('rodman','op'),('op','southwood')),15.,4.),('pondpaved',(('rodman','op'),('op','southwood')),15.,12.)]
+    J=[(k,a,b,x,d) for k,L,x,d in J for a,b in L if k in WANT]
     def go(j):
         global K,DM
-        K,DM=J[j]; return j,many(N['rodman'],[N['southwood']])[N['southwood']][1]
-    with mp.get_context('fork').Pool(2) as p: R=dict(p.map(go,J,chunksize=1))
+        k,a,b,K,DM=j; return j,many(N[a],[N[b]])[N[b]][1]
+    with mp.get_context('fork').Pool(4) as p: G=p.map(go,J,chunksize=1)
+    R={}
+    for j,P in G: print(j,expo(P)); R[j[0]]=R.get(j[0],[])+P
     for k,P in R.items(): print(k,expo(P)); route.show(P)
-    pickle.dump(R,open('data/final.pkl','wb')); pickle.dump({n for P in R.values() for n,_ in P if dirt(E[n])},open('data/dirt.pkl','wb'))
+    pickle.dump(R,open(OUT,'wb')); pickle.dump({n for P in R.values() for n,_ in P if dirt(E[n])},open('data/dirt.pkl','wb'))
