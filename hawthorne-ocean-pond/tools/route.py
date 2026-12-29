@@ -1,5 +1,8 @@
 import pickle,heapq,json,sys,collections,shapely,pyarrow.parquet as pq
 E=pickle.load(open('data/edges2.pkl','rb'))
+for e in E:   # OpenStreetMap calls 5 miles of Tram Road (County Road 259) near Southwood "Rose Road"
+    if e['name']=='Rose Road' and '259' in e['refs'] and e['g'].coords[0][0]<-84.14: e['name']='Tram Road'
+
 START=(-82.087,29.5919); END=(-82.43292,30.23875)
 NF=[shapely.from_wkb(r['geometry']) for r in pq.read_table('data/land_use.parquet',columns=['names','geometry']).to_pylist() if ((r['names'] or {}).get('primary') or '') in('Osceola National Forest','Olustee Experimental Forest')]
 NF=shapely.union_all(NF); shapely.prepare(NF)

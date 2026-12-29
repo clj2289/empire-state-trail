@@ -2,7 +2,10 @@ import json,pickle,shapely,numpy as np,pyarrow.parquet as pq,sys
 from shapely.geometry import shape,box
 from pyproj import Transformer
 O=sys.argv[1]
-E=pickle.load(open('data/edges2.pkl','rb')); 
+E=pickle.load(open('data/edges2.pkl','rb'))
+for e in E:   # same Tram Road name fix as route.py
+    if e['name']=='Rose Road' and '259' in e['refs'] and e['g'].coords[0][0]<-84.14: e['name']='Tram Road'
+# 
 import importlib.util
 sys.argv=['x']; sys.path.insert(0,'scripts'); import route
 for a,b in zip(E,route.E): a['k']=b['k']

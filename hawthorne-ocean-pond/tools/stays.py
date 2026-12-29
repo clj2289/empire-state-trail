@@ -24,7 +24,7 @@ P={'Starke':[
  ['Daffodale House B&B',30.5453,-83.8746,'850-997-1111','B&B','4.9 of 5, with 2026 reviews.'],
  ['1872 Denham Inn',30.5437,-83.8738,'850-933-0456','B&B','4.6 of 5, with 2026 reviews.'],
  ['Super 8 Monticello',30.4744,-83.8914,'850-347-1541','Motel','By I-10. Cleanliness 7.2 of 10, mixed.']]}
-G=dict(foster=['Starke','White Springs','Madison','Newport and St. Marks'],low=['Starke','Branford','Madison','Newport and St. Marks'],paved=['Starke','Branford','Madison','Monticello'],pond=['Starke','Ocean Pond','White Springs','Madison','Newport and St. Marks'],pondpaved=['Starke','Ocean Pond','White Springs','Madison','Monticello'])
+G=dict(foster=['Starke','White Springs','Madison'],low=['Starke','Branford','Madison','Newport and St. Marks'],paved=['Starke','Branford','Madison','Monticello'],pond=['Starke','Ocean Pond','White Springs','Madison','Newport and St. Marks'],pondpaved=['Starke','Ocean Pond','White Springs','Madison','Monticello'])
 def where(r,la,lo):
     best=(9e9,0);d=0
     for l in r['legs']:

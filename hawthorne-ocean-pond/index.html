@@ -55,7 +55,7 @@ li i{align-self:stretch;border-radius:3px}li em{font-style:normal;color:#9a3b00;
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const B=[['rail','Rail trail','#00904c'],['trail','Other named trail','#8fce5c'],['none','No count, likely quiet','#8b9aa3'],[500,'Under 500 a day','#6cbcec'],[1000,'500 to 999','#2468b8'],[2000,'1,000 to 1,999','#f0b429'],[5000,'2,000 to 4,999','#ee7a1c'],[1e9,'5,000 and up','#b5122b']];
 const band=l=>l.k=='trail'?(l.r?0:1):l.a==null?2:B.findIndex((b,i)=>i>2&&l.a<b[0]);
-const M={foster:['By Stephen Foster','Stops right on the route each night: Starke, Stephen Foster, Madison and Newport. About 51 miles are dirt, 31 of them between Madison and Newport.'],
+const M={foster:['By Stephen Foster','Stops right on the route each night: Starke, Stephen Foster and Madison, then Tram Road into Southwood. About 21 miles are dirt, 18 of them between Starke and Stephen Foster.'],
 low:['Lowest traffic','The fewest cars I could find. About 40 miles are dirt, so expect slow going after rain.'],paved:['Mostly paved','Only 6 miles of known dirt, but more cars.'],
 pond:['By Ocean Pond, lowest traffic','Stops at Ocean Pond Campground at mile 105. The most dirt, about 52 miles.'],pondpaved:['By Ocean Pond, mostly paved','Ocean Pond Campground at mile 103, with about 10 miles of dirt.']};
 const map=L.map('map',{preferCanvas:true,zoomSnap:.5,minZoom:7,maxZoom:17}).setView([30,-83],8);map.attributionControl.setPrefix('').addAttribution('FDOT 2025, © OpenStreetMap contributors, Overture');
