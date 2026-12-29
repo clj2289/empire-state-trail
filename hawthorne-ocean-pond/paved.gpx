@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="route planner" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Rodman to Southwood, mostly paved</name><trkseg>
+<gpx version="1.1" creator="route planner" xmlns="http://www.topografix.com/GPX/1/1"><wpt lat="29.9575" lon="-82.1062"><name>Best Western Starke</name><desc>Hotel, 904-964-6744</desc></wpt>
+<wpt lat="29.9276" lon="-82.1222"><name>Holiday Inn Express Starke</name><desc>Hotel, 904-263-5430</desc></wpt>
+<wpt lat="29.9321" lon="-82.1197"><name>Starke/Gainesville NE KOA</name><desc>Tents and cabins, 904-964-8484</desc></wpt>
+<wpt lat="29.85" lon="-82.1642"><name>Hampton Lake B&amp;B</name><desc>B&amp;B, 352-468-2703</desc></wpt>
+<wpt lat="29.9532" lon="-82.799"><name>3 Rivers Run RV Park</name><desc>Tents and cabins, 386-935-6553</desc></wpt>
+<wpt lat="29.9826" lon="-82.7506"><name>Ichetucknee Springs Campground</name><desc>Tents, 386-497-2285</desc></wpt>
+<wpt lat="30.4667" lon="-83.4135"><name>Unity House B&amp;B</name><desc>B&amp;B, 850-973-4556</desc></wpt>
+<wpt lat="30.3983" lon="-83.3572"><name>Best Western Plus Madison</name><desc>Hotel, 850-973-2020</desc></wpt>
+<wpt lat="30.3965" lon="-83.369"><name>Ragans Family Campground</name><desc>Tents and cabins, 850-973-8269</desc></wpt>
+<wpt lat="30.5453" lon="-83.8746"><name>Daffodale House B&amp;B</name><desc>B&amp;B, 850-997-1111</desc></wpt>
+<wpt lat="30.5437" lon="-83.8738"><name>1872 Denham Inn</name><desc>B&amp;B, 850-933-0456</desc></wpt>
+<wpt lat="30.4744" lon="-83.8914"><name>Super 8 Monticello</name><desc>Motel, 850-347-1541</desc></wpt>
+<trk><name>Rodman to Southwood, mostly paved</name><trkseg>
 <trkpt lat="29.51987" lon="-81.80079"/>
 <trkpt lat="29.51987" lon="-81.80079"/>
 <trkpt lat="29.5199" lon="-81.79929"/>

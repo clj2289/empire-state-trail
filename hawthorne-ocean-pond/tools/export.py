@@ -37,7 +37,7 @@ for rid,P in R.items():
     gap=max(abs(a['c'][-1][0]-b['c'][0][0])+abs(a['c'][-1][1]-b['c'][0][1]) for a,b in zip(legs,legs[1:]))
     print(rid,'total',f(lambda l:1),'trail',f(lambda l:l['k'] in('trail','sidepath')),'uncounted road',f(lambda l:l['k'] in('road','forest') and l['a'] is None),'<1000',f(lambda l:l['a'] is not None and l['a']<1000),'1000-2000',f(lambda l:l['a'] and 1000<=l['a']<2000),'500-999',f(lambda l:l['a'] and 500<=l['a']<1000),'>=1000',f(lambda l:l['a'] and l['a']>=1000),'>=2000',f(lambda l:l['a'] and l['a']>=2000),'>=5000',f(lambda l:l['a'] and l['a']>=5000),'check-private',f(lambda l:l['pub']=='check'),'surf?',f(lambda l:l['s']=='unknown'),'unpaved',f(lambda l:l['s']=='unpaved'),'gap',gap,'private-tagged',sum(E[n]['acc']=='private' for n,_ in P))
     pts=[(q[1],q[0]) for l in legs for q in l['c']]
-    names={'low':'Rodman to Southwood, lowest traffic','paved':'Rodman to Southwood, mostly paved','pond':'Rodman to Southwood by Ocean Pond, lowest traffic','pondpaved':'Rodman to Southwood by Ocean Pond, mostly paved'}
+    names={'foster':'Rodman to Southwood by Starke, Stephen Foster and Madison','low':'Rodman to Southwood, lowest traffic','paved':'Rodman to Southwood, mostly paved','pond':'Rodman to Southwood by Ocean Pond, lowest traffic','pondpaved':'Rodman to Southwood by Ocean Pond, mostly paved'}
     open(f'{O}/{rid}.gpx','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="route planner" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>%s</name><trkseg>\n'%names[rid]+'\n'.join(f'<trkpt lat="{y}" lon="{x}"/>' for x,y in pts)+'\n</trkseg></trk></gpx>\n')
 dump('routes',out)
 # aadt
