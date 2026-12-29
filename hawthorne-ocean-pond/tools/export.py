@@ -1,0 +1,66 @@
+import json,pickle,shapely,numpy as np,pyarrow.parquet as pq,sys
+from shapely.geometry import shape,box
+from pyproj import Transformer
+O=sys.argv[1]
+E=pickle.load(open('data/edges2.pkl','rb')); 
+import importlib.util
+sys.argv=['x']; sys.path.insert(0,'scripts'); import route
+for a,b in zip(E,route.E): a['k']=b['k']
+R=pickle.load(open('data/final.pkl','rb'))
+rnd=lambda c:[[round(y,5),round(x,5)] for x,y in c]
+B=box(-82.62,29.50,-81.86,30.32)
+def dump(n,rows):
+    with open(f'{O}/data/{n}.json','w') as f: f.write('[\n'+',\n'.join(json.dumps(r,separators=(',',':')) for r in rows)+'\n]\n')
+    import os; print(n,len(rows),os.path.getsize(f'{O}/data/{n}.json')//1024,'KB')
+# routes -> legs
+SUR=dict(paved='paved',unpaved='unpaved',dirt='unpaved',gravel='unpaved')
+out=[]
+for rid,P in R.items():
+    legs=[]
+    for n,d in P:
+        e=E[n]; c=rnd(e['g'].coords)[::d]
+        nm=e['name'] or (('Road '+'/'.join(e['refs'])) if e['refs'] else {'trail':'Bike path','sidepath':'Roadside bike path','crossing':'Crossing','forest':'Campground / forest road'}.get(e['k'],'Unnamed road'))
+        pub='trail' if e['k'] in('trail','sidepath','crossing') else 'fdot' if e['inv'] else 'forest' if e['k']=='forest' or 'National Forest' in nm else 'tagged' if e['acc'] in('public','bike') else 'check'
+        s='paved' if e['k'] in('trail','sidepath') else SUR.get(e['surf'],'unknown')
+        k=dict(n=nm,k=e['k'],a=e['aadt'],t=e.get('truck'),pub=pub,s=s)
+        if legs and all(legs[-1][x]==k[x] for x in k): legs[-1]['m']+=e['m']; legs[-1]['c']+=c[1:]
+        else: legs.append(dict(k,m=e['m'],c=c))
+    for l in legs: l['m']=round(l['m']/1609.344,3)
+    out.append(dict(id=rid,legs=legs))
+    f=lambda q:round(sum(l['m'] for l in legs if q(l)),1)
+    # gap check
+    gap=max(abs(a['c'][-1][0]-b['c'][0][0])+abs(a['c'][-1][1]-b['c'][0][1]) for a,b in zip(legs,legs[1:]))
+    print(rid,'total',f(lambda l:1),'trail',f(lambda l:l['k'] in('trail','sidepath')),'uncounted road',f(lambda l:l['k'] in('road','forest') and l['a'] is None),'<1000',f(lambda l:l['a'] is not None and l['a']<1000),'1000-2000',f(lambda l:l['a'] and 1000<=l['a']<2000),'>=2000',f(lambda l:l['a'] and l['a']>=2000),'>=5000',f(lambda l:l['a'] and l['a']>=5000),'check-private',f(lambda l:l['pub']=='check'),'surf?',f(lambda l:l['s']=='unknown'),'unpaved',f(lambda l:l['s']=='unpaved'),'gap',gap,'private-tagged',sum(E[n]['acc']=='private' for n,_ in P))
+    pts=[(q[1],q[0]) for l in legs for q in l['c']]
+    names={'keystone':'Keystone rail-trail','gainesville':'Gainesville trails','direct':'Direct back roads'}
+    open(f'{O}/{rid}.gpx','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="route planner" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Hawthorne to Ocean Pond - %s</name><trkseg>\n'%names[rid]+'\n'.join(f'<trkpt lat="{y}" lon="{x}"/>' for x,y in pts)+'\n</trkseg></trk></gpx>\n')
+dump('routes',out)
+# aadt
+A=[]
+for f in json.load(open('fdot/aadt_2025_florida.geojson'))['features']:
+    if not f['geometry']: continue
+    g=shape(f['geometry'])
+    if not g.intersects(B): continue
+    p=f['properties']; g=g.simplify(.00006)
+    for q in getattr(g,'geoms',[g]): A.append(dict(a=p['AADT'],t=p['TFCTR'],r=p['ROADWAY'],s=p['COSITE'],f=(p['DESC_FRM'] or '').strip(),o=(p['DESC_TO'] or '').strip(),c=rnd(q.coords)))
+dump('aadt',A)
+near=shapely.union_all([shapely.linestrings([(q[1],q[0]) for l in r['legs'] for q in l['c']]) for r in out]).buffer(.028); shapely.prepare(near)
+def grp(q,tol=.00006):
+    L=[e['g'] for e in E if q(e) and near.intersects(e['g'])]
+    m=shapely.line_merge(shapely.union_all(L)); return [rnd(x.simplify(tol).coords) for x in getattr(m,'geoms',[m])]
+dump('uncounted',grp(lambda e:e['k']=='road' and e['aadt'] is None))
+dump('private',grp(lambda e:e['acc']=='private' and e['cls'] in('residential','service','track','unclassified','tertiary','secondary') and e['sub'] not in('driveway','parking_aisle') and e['m']>60))
+T=shapely.line_merge(shapely.union_all([e['g'] for e in E if e['k']=='trail' and B.intersects(e['g']) and not(e['cls']=='cycleway' and not e['name'] and e['g'].coords[0][0]>-82.06 and e['g'].coords[0][1]<29.64)]))
+dump('trails',[rnd(x.simplify(.00005).coords) for x in T.geoms])
+def poly(g,tol): 
+    g=g.simplify(tol); return [rnd(p.exterior.coords) for p in getattr(g,'geoms',[g]) if p.geom_type=='Polygon' and p.area>4e-6]
+W=[]
+for r in pq.read_table('data/water.parquet',columns=['names','geometry']).to_pylist():
+    g=shapely.from_wkb(r['geometry'])
+    if g.geom_type in('Polygon','MultiPolygon') and g.area>6e-5 and g.intersects(B): W.append(dict(n=(r['names'] or {}).get('primary'),c=poly(g,.0004)))
+dump('water',W); dump('forest',poly(route.NF.intersection(box(-82.75,30.0,-82.2,30.42)),.0008))
+P=[]
+for r in pq.read_table('data/division.parquet').to_pylist():
+    g=shapely.from_wkb(r['geometry'])
+    if r['subtype'] in('locality',) and B.contains(g): P.append((r['population'] or 0,r['names']['primary'],r['class'],round(g.y,4),round(g.x,4)))
+print(sorted(P,reverse=True))

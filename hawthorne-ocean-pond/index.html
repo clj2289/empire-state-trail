@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hawthorne to Ocean Pond</title>
+<meta name="claude:search" content="Bike route map from Hawthorne, Florida to Ocean Pond Campground, drawn over FDOT 2025 traffic volumes. Compare three routes, tap any road for its daily traffic, see which roads still need a private-access check, and save a GPX. Light map with a side panel and turn list.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<style>
+:root{color-scheme:light;--ink:#14231c;--mute:#51635a;--line:#d3ddd6;--pine:#0f5132}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;height:100vh;height:100dvh;display:grid;grid-template-columns:400px minmax(0,1fr)}
+#map{height:100%;background:#f3f1ea}
+aside{overflow-y:auto;border-right:1px solid var(--line)}
+header{background:var(--pine);color:#fff;padding:20px 18px 16px}
+h1{font-size:29px;line-height:1.08;margin:0 0 6px}header p{margin:0;font-size:15px;color:#dcebe2}
+section{padding:16px 18px;border-bottom:1px solid var(--line)}h2{font-size:17px;margin:0 0 8px}
+p{margin:0 0 8px}.s{font-size:14px;color:var(--mute)}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px solid var(--line);background:#fff;border-radius:8px}
+:focus-visible{outline:3px solid #1f78c8;outline-offset:1px}
+.r{display:block;width:100%;text-align:left;padding:10px 12px;margin:0 0 8px}.r[aria-pressed=true]{border-color:var(--pine);box-shadow:inset 0 0 0 1px var(--pine);background:#edf5f0}
+.r b{display:flex;justify-content:space-between}.r span{display:block;font-size:14px;color:var(--mute)}
+.bar{display:flex;height:18px;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block}
+.k{display:flex;align-items:center;gap:9px;font-size:14px;padding:2px 0}.k i{width:26px;height:6px;border-radius:3px;flex:none}.k b{margin-left:auto;font-weight:600}
+label.k{min-height:36px;cursor:pointer}label input{width:18px;height:18px;accent-color:var(--pine)}
+#save{padding:0 16px;background:var(--pine);color:#fff;border:0}
+ol{list-style:none;margin:0;padding:0}li button{display:grid;grid-template-columns:8px 46px minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;padding:6px 0;font-size:14px}
+li i{align-self:stretch;border-radius:3px}li em{font-style:normal;color:#9a3b00;display:block;font-size:13px}
+.town{background:none;border:0;box-shadow:none;font:600 13px system-ui;color:#33443b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;padding:0}.town:before{display:none}
+.leaflet-popup-content{font:14px/1.45 system-ui}.leaflet-popup-content b{font-size:15px}
+@media(max-width:800px){body{display:flex;flex-direction:column;height:auto}#map{height:50vh;flex:none;position:sticky;top:0;z-index:2;order:-1}aside{border:0;overflow:visible}}
+</style></head><body>
+<aside>
+<header><h1>Hawthorne to Ocean Pond</h1><p>By rail trail and quiet road, over FDOT’s 2025 daily traffic counts</p></header>
+<section><h2>Pick a route</h2><div id="routes">Loading routes…</div></section>
+<section><h2>Traffic along this route</h2><div class="bar" id="bar"></div><div id="mix"></div>
+<p class="s" id="surf" style="margin-top:8px"></p>
+<button id="save">Save GPX</button> <span class="s" id="msg" role="status"></span></section>
+<section><h2>Map layers</h2><div id="layers"></div></section>
+<section><h2>Check before you ride</h2>
+<p class="s">None of these routes uses a road OpenStreetMap marks private. “Confirm public” means FDOT has no record of the road, so nothing independent shows it’s public. Tap one for a Street View link.</p>
+<p class="s">The last miles use National Forest Road 732, which may be sand. US 90 avoids it but carries 7,700 vehicles a day there.</p></section>
+<section><h2>Turn by turn</h2><ol id="legs"></ol></section>
+<section class="s">Traffic: FDOT Florida Traffic Online, 2025 AADT. Roads, trails and access tags: © OpenStreetMap contributors, via Overture Maps, December 2026. Roads with no count are treated as low traffic.</section>
+</aside><div id="map"></div>
+<script src="vendor/leaflet.js"></script>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const B=[['trail','Trail or bike path','#12905a'],['none','No count, likely quiet','#8b9aa3'],[1000,'Under 1,000 a day','#3b8fd0'],[2000,'1,000 to 1,999','#f0b429'],[5000,'2,000 to 4,999','#ee7a1c'],[1e9,'5,000 and up','#b5122b']];
+const band=l=>['trail','sidepath','crossing'].includes(l.k)?0:l.a==null?1:B.findIndex((b,i)=>i>1&&l.a<b[0]);
+const M={gainesville:['Gainesville trails','Recommended. Longest, but most trail and least time on busy roads.'],keystone:['Keystone rail trail','Shorter, with 11 miles of the Palatka–Lake Butler trail. Has dirt.'],direct:['Direct back roads','Shortest, almost no trail. Has dirt.']};
+const map=L.map('map',{preferCanvas:true,zoomSnap:.5}).setView([29.92,-82.25],10);map.attributionControl.setPrefix('').addAttribution('FDOT 2025, © OpenStreetMap contributors, Overture');
+['ground','quiet','traffic','route'].forEach((p,i)=>map.createPane(p).style.zIndex=300+i*40);
+const cv={};for(const p of['ground','quiet','traffic','route'])cv[p]=L.canvas({pane:p,tolerance:5});
+// Only one canvas gets clicks, so hit-test every layer from the map itself.
+const hits=[];let R,cur,rl,sel;const lay={};
+const len=(l,f)=>l.reduce((s,x)=>s+(f(x)?x.m:0),0),n1=x=>x.toFixed(1);
+const info=l=>{const q=l.c[l.c.length>>1];return `<b>${esc(l.n)}</b><br>${l.m.toFixed(2)} mi on this route<br>${l.a!=null?l.a.toLocaleString()+' vehicles a day'+(l.t?`, ${l.t}% trucks`:''):band(l)?'No FDOT count, likely quiet':'Off the road'}<br>Surface: ${{paved:'paved',unpaved:'unpaved',unknown:'not mapped'}[l.s]}${l.pub=='check'?'<br><b>Confirm this road is public</b>':''}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${q[0]},${q[1]}">Street View here</a>`};
+function show(id){cur=R.find(r=>r.id==id);if(rl)rl.remove();if(sel){sel.remove();sel=null}map.closePopup();
+ const g=cur.legs;rl=L.layerGroup().addTo(map);
+ L.polyline(g.map(l=>l.c),{renderer:cv.route,color:'#10201a',weight:10,interactive:false}).addTo(rl);
+ g.forEach(l=>L.polyline(l.c,{renderer:cv.route,color:B[band(l)][2],weight:5.5,interactive:false}).addTo(rl));
+ g.filter(l=>l.pub=='check').forEach(l=>L.polyline(l.c,{renderer:cv.route,color:'#fff',weight:2,dashArray:'3 7',interactive:false}).addTo(rl));
+ document.querySelectorAll('.r').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==id));
+ const T=len(g,()=>1),v=B.map((_,i)=>len(g,l=>band(l)==i));
+ $('bar').innerHTML=v.map((x,i)=>`<i style="width:${x/T*100}%;background:${B[i][2]}"></i>`).join('');
+ $('mix').innerHTML=v.map((x,i)=>`<div class="k"><i style="background:${B[i][2]}"></i>${B[i][1]}<b>${n1(x)} mi</b></div>`).join('');
+ $('surf').textContent=`Surface: ${n1(len(g,l=>l.s=='paved'))} mi paved, ${n1(len(g,l=>l.s=='unpaved'))} mi unpaved, ${n1(len(g,l=>l.s=='unknown'))} mi not mapped. Confirm public access on ${n1(len(g,l=>l.pub=='check'))} mi.`;
+ let d=0;$('legs').innerHTML=g.map((l,i)=>{const h=l.m<.05?'':`<li><button data-i="${i}"><i style="background:${B[band(l)][2]}"></i><span>${n1(d)}</span><span>${esc(l.n)}${l.pub=='check'?'<em>Confirm public</em>':''}${l.s=='unpaved'?'<em>Unpaved</em>':''}</span><span>${l.m.toFixed(1)} mi${l.a!=null?' · '+l.a.toLocaleString():''}</span></button></li>`;d+=l.m;return h}).join('');
+ map.fitBounds(L.latLngBounds(g.flatMap(l=>l.c)),{padding:[24,24]})}
+function pick(l){if(sel)sel.remove();sel=L.polyline(l.c,{renderer:cv.route,color:'#fff',weight:13,opacity:.6,interactive:false}).addTo(map);map.fitBounds(sel.getBounds(),{maxZoom:14,padding:[40,40]});L.popup().setLatLng(l.c[l.c.length>>1]).setContent(info(l)).openOn(map)}
+const near=(rows,p,max)=>{let best=null,bd=max;const pad=max*360/(256*2**map.getZoom()),la=p.lat,lo=p.lng;
+ for(const r of rows){const c=r.c;for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i];if(Math.max(a[0],b[0])<la-pad||Math.min(a[0],b[0])>la+pad||Math.max(a[1],b[1])<lo-pad||Math.min(a[1],b[1])>lo+pad)continue;
+ const P=x=>map.latLngToLayerPoint(x),d=L.LineUtil.pointToSegmentDistance(P(p),P(a),P(b));if(d<bd){bd=d;best=r}}}return best};
+const get=async n=>{const r=await fetch(`data/${n}.json`);if(!r.ok)throw Error(n+' '+r.status);return r.json()};
+const line=(c,p,o)=>L.polyline(c,{renderer:cv[p],interactive:false,...o});
+$('routes').onclick=e=>{const b=e.target.closest('.r');if(b)show(b.dataset.id)};
+$('legs').onclick=e=>{const b=e.target.closest('button');if(b)pick(cur.legs[b.dataset.i])};
+let dl=null;self.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{});
+$('save').onclick=async()=>{if(!cur)return;const f=`hawthorne-ocean-pond-${cur.id}.gpx`,x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="route map" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Hawthorne to Ocean Pond, ${M[cur.id][0]}</name><trkseg>${cur.legs.flatMap(l=>l.c).map(q=>`<trkpt lat="${q[0]}" lon="${q[1]}"/>`).join('')}</trkseg></trk></gpx>`;
+ try{if(dl)await dl.save({filename:f,data:x});else if(self.claude)throw 0;else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/gpx+xml'}));a.download=f;a.click()}$('msg').textContent='Saved'}catch{$('msg').textContent='Couldn’t save the file here.'}};
+(async()=>{try{
+ R=await get('routes');const order=['gainesville','keystone','direct'];R.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+ $('routes').innerHTML=R.map(r=>`<button class="r" data-id="${r.id}"><b><span style="font-size:16px;color:inherit">${M[r.id][0]}</span>${n1(len(r.legs,()=>1))} mi</b><span>${M[r.id][1]}</span><span>${n1(len(r.legs,l=>band(l)==0))} mi off road, ${n1(len(r.legs,l=>l.a>=2000))} mi on roads with 2,000+ a day</span></button>`).join('');
+ show('gainesville');const c0=R[0].legs,z=c0.at(-1).c.at(-1);
+ for(const[p,t,d]of[[c0[0].c[0],'Hawthorne trailhead','right'],[z,'Ocean Pond Campground','left']])L.circleMarker(p,{radius:8,color:'#fff',weight:3,fillColor:'#10201a',fillOpacity:1,pane:'markerPane',renderer:L.svg({pane:'markerPane'}),interactive:false}).addTo(map).bindTooltip(t,{permanent:true,direction:d,className:'town',offset:[d=='left'?-8:8,0]});
+ for(const[t,a,b]of[['Gainesville',29.652,-82.325],['Alachua',29.7895,-82.4875],['Starke',29.944,-82.11],['Macclenny',30.282,-82.122],['Lake Butler',30.0227,-82.3396],['Keystone Heights',29.786,-82.0315],['Waldo',29.79,-82.167],['Hampton',29.8645,-82.131],['Brooker',29.889,-82.333],['Worthington Springs',29.929,-82.423],['Raiford',30.064,-82.2365],['La Crosse',29.843,-82.405],['Olustee',30.204,-82.4287],['Melrose',29.709,-82.05]])L.tooltip({permanent:true,direction:'center',className:'town'}).setLatLng([a,b]).setContent(t).addTo(map);
+ const[A,U,V,T,W,F]=await Promise.all(['aadt','uncounted','private','trails','water','forest'].map(get));
+ L.polygon(F,{renderer:cv.ground,stroke:false,fillColor:'#cfe3c8',fillOpacity:.8,interactive:false}).addTo(map);
+ W.forEach(w=>w.c.length&&L.polygon(w.c.map(x=>[x]),{renderer:cv.ground,stroke:false,fillColor:'#a9d0e6',fillOpacity:1,interactive:false}).addTo(map));
+ const tr=L.layerGroup();A.sort((a,b)=>a.a-b.a).forEach(r=>line(r.c,'traffic',{color:B[band(r)][2],weight:r.a<1000?1.8:r.a<5000?2.5:3.5,opacity:.8}).addTo(tr));
+ const defs=[['t','FDOT traffic counts','#ee7a1c',tr,1],['tr','Trails and bike paths','#12905a',line(T,'traffic',{color:'#12905a',weight:2.5}),1],['u','Uncounted roads near the routes','#8b9aa3',line(U,'quiet',{color:'#8b9aa3',weight:1,opacity:.6}),1],['p','Roads marked private','#7b2fa0',line(V,'quiet',{color:'#7b2fa0',weight:2.5}),0]];
+ $('layers').innerHTML=defs.map(d=>`<label class="k"><input type="checkbox" id="l-${d[0]}" ${d[4]?'checked':''}><i style="background:${d[2]}"></i>${d[1]}</label>`).join('');
+ defs.forEach(d=>{const i=$('l-'+d[0]);if(i.checked)d[3].addTo(map);i.onchange=()=>i.checked?d[3].addTo(map):d[3].remove()});
+ const PV=V.map(c=>({c}));
+ map.on('click',e=>{let r=near(cur.legs,e.latlng,12),h;if(r)h=info(r);
+  else if($('l-p').checked&&near(PV,e.latlng,8))h='<b>Marked private</b><br>Tagged private in OpenStreetMap';
+  else if($('l-t').checked&&(r=near(A,e.latlng,10)))h=`<b>${r.a.toLocaleString()} vehicles a day</b><br>${esc(r.f)} to ${esc(r.o)}<br>${r.t}% trucks. FDOT site ${esc(r.s)}, roadway ${esc(r.r)}`;
+  if(h)L.popup().setLatLng(e.latlng).setContent(h).openOn(map)});
+ document.body.dataset.ready=1;
+}catch(e){$('routes').textContent=`Couldn’t load the map data (${e.message}). Open this page through a web server, not as a file.`}})();
+}</script></body></html>
