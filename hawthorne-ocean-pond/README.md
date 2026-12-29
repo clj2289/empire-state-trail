@@ -1,9 +1,9 @@
 # Hawthorne to Ocean Pond
 
-Static map of three bike routes from Hawthorne, FL to Ocean Pond Campground over FDOT 2025 traffic counts (AADT).
+Static map of four bike routes from Hawthorne, FL to Ocean Pond Campground over FDOT 2025 traffic counts (AADT).
 Serve this folder with any web server, e.g. `python3 -m http.server`, and open `index.html`.
 
-- `*.gpx`: the three routes
+- `*.gpx`: the four routes
 - `fdot-aadt-2025-florida.geojson.gz`: full statewide 2025 AADT layer from FDOT (21,612 segments)
 - `data/`: trimmed layers the page loads (rail trails are in `named-trails.json`)
 - `tools/`: how it was built. From an empty folder holding `data/`, `fdot/` and these files as `scripts/`, run
