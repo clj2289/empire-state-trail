@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Hawthorne to Ocean Pond</title>
-<meta name="claude:search" content="Bike route map from Hawthorne, Florida to Ocean Pond Campground, drawn over FDOT 2025 traffic volumes. Compare two routes, read daily traffic numbers on the map, see which roads still need a private-access check, and save a GPX. Light map with a side panel and turn list.">
+<title>Rodman to Southwood</title>
+<meta name="claude:search" content="Four-day bike route map from Rodman Campground by the Palatka–Lake Butler State Trail to Southwood in Tallahassee, Florida, drawn over FDOT 2025 traffic volumes, with overnight stops, daily mileage, private-access checks and a GPX for each day. Light map with a side panel and turn list.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <style>
@@ -24,22 +24,24 @@ label.k{min-height:36px;cursor:pointer}label input{width:18px;height:18px;accent
 #save{padding:0 16px;background:var(--pine);color:#fff;border:0}
 ol{list-style:none;margin:0;padding:0}li button{display:grid;grid-template-columns:8px 46px minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;padding:6px 0;font-size:14px}
 li i{align-self:stretch;border-radius:3px}li em{font-style:normal;color:#9a3b00;display:block;font-size:13px}
-.town{background:none;border:0;box-shadow:none;font:600 13px system-ui;color:#33443b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;padding:0}.town:before{display:none}
+.st{padding:6px 0;border-top:1px solid var(--line);font-size:14px}.st b{display:block;font-size:15px}.st a{color:#0b5d8a;display:inline-block;min-height:28px}
+.town{background:none;border:0;box-shadow:none;font:600 13px system-ui;color:#33443b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;padding:0}.town:before{display:none}.far .sm{display:none}
 .n{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 12px/1 system-ui;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff}.n.on{font:700 13px/1 system-ui;color:#fff;background:#10201a;border:1.5px solid #fff;border-radius:5px;padding:4px 6px;text-shadow:none}
 .n.rt{color:#fff;background:#007a40;border-radius:9px;padding:3px 8px;text-shadow:none;font-weight:600}.n.op{color:#3f7a12}
 .leaflet-popup-content{font:14px/1.45 system-ui}.leaflet-popup-content b{font-size:15px}
 @media(max-width:800px){body{display:flex;flex-direction:column;height:auto}#map{height:50vh;flex:none;position:sticky;top:0;z-index:2;order:-1}aside{border:0;overflow:visible}}
 </style></head><body>
 <aside>
-<header><h1>Hawthorne to Ocean Pond</h1><p>By rail trail, gravel and quiet road, over FDOT’s 2025 daily traffic counts</p></header>
-<section><h2>Pick a route</h2><div id="routes">Loading routes…</div></section>
-<section><h2>Traffic along this route</h2><div class="bar" id="bar"></div><div id="mix"></div>
+<header><h1>Rodman to Southwood</h1><p>Four days by rail trail and quiet road, over FDOT’s 2025 daily traffic counts</p></header>
+<section><h2>Pick a day</h2><div id="routes">Loading routes…</div></section>
+<section><h2>Traffic on this stretch</h2><div class="bar" id="bar"></div><div id="mix"></div>
 <p class="s" id="surf" style="margin-top:8px"></p>
 <button id="save">Save GPX</button> <span class="s" id="msg" role="status"></span></section>
+<section id="stay"><h2>Where to stay</h2><div id="stays"></div><p class="s">Rates and vacancies not checked. Ask each place if your bikes can go in the room.</p></section>
 <section><h2>Map layers</h2><p class="s">Numbers are vehicles per day (AADT). Only named, off-road trails count as trail; sidewalks and bike lanes count as the road beside them. Dark tags are on your route, green tags name the rail trails. Zoom in to see more. No number means FDOT has no count.</p><div id="layers"></div></section>
 <section><h2>Check before you ride</h2>
-<p class="s">None of these routes uses a road OpenStreetMap marks private. “Confirm public” means FDOT has no record of the road, so nothing independent shows it’s public. Tap one for a Street View link.</p>
-<p class="s">The last miles use National Forest Road 732, which may be sand. US 90 avoids it but carries 7,700 vehicles a day there.</p></section>
+<p class="s">This route uses no road OpenStreetMap marks private. “Confirm public” means FDOT has no record of the road, so nothing independent shows it’s public. Tap one for a Street View link.</p>
+<p class="s">The route skips the unpaved Ocala National Forest roads. Most small roads have no surface listed anywhere, so some may still be sand or mud after rain.</p></section>
 <section><h2>Turn by turn</h2><ol id="legs"></ol></section>
 <section class="s">Traffic: FDOT Florida Traffic Online, 2025 AADT. Roads, trails and access tags: © OpenStreetMap contributors, via Overture Maps, December 2026. Roads with no count are treated as low traffic.</section>
 </aside><div id="map"></div>
@@ -48,8 +50,15 @@ li i{align-self:stretch;border-radius:3px}li em{font-style:normal;color:#9a3b00;
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const B=[['rail','Rail trail','#00904c'],['trail','Other named trail','#8fce5c'],['none','No count, likely quiet','#8b9aa3'],[500,'Under 500 a day','#6cbcec'],[1000,'500 to 999','#2468b8'],[2000,'1,000 to 1,999','#f0b429'],[5000,'2,000 to 4,999','#ee7a1c'],[1e9,'5,000 and up','#b5122b']];
 const band=l=>l.k=='trail'?(l.r?0:1):l.a==null?2:B.findIndex((b,i)=>i>2&&l.a<b[0]);
-const M={east:['East, by Starke','Recommended. Fewest miles over 1,000 a day, but has a third of a mile on US 301.'],west:['West, by Brooker','No big highways, but more miles at 1,400 to 3,700 a day.']};
-const map=L.map('map',{preferCanvas:true,zoomSnap:.5,minZoom:8,maxZoom:17}).setView([29.92,-82.25],10);map.attributionControl.setPrefix('').addAttribution('FDOT 2025, © OpenStreetMap contributors, Overture');
+const M={all:['Whole trip','Rodman Campground to Southwood in four days.'],
+day1:['Day 1: Rodman to Starke','Most of the Palatka–Lake Butler trail, from the Palatka end to Hampton.'],
+day2:['Day 2: Starke to Lake City','Back roads, then Osceola National Forest, passing close to Ocean Pond.'],
+day3:['Day 3: Lake City to Madison','By Live Oak and across the Suwannee River.'],
+day4:['Day 4: Madison to Southwood','The longest and busiest day.']};
+const S=[['day1','Best Western Starke',29.9575,-82.1062,'904-964-4744','Room. Cleanliness 8.6/10 on Hotels.com.'],['day1','Starke / Gainesville NE KOA',29.9321,-82.1197,'904-964-8484','Tent sites and cabins, laundry, pool. South end of town.'],
+['day2','Home2 Suites, Lake City',30.1764,-82.6883,'386-487-9890','Room. Cleanliness 9.8/10 on Hotels.com.'],['day2','Tru by Hilton, Lake City',30.1827,-82.6915,'386-259-6640','Room, backup. Cleanliness 9.4/10 on Hotels.com.'],
+['day3','Unity House B&B, Madison',30.4667,-83.4135,'850-973-4556','Downtown. One listing says it has secure bike storage. Call to confirm it’s open.'],['day3','Best Western Plus, Madison',30.3983,-83.3572,'850-973-2020','Backup, about 5 miles south at I-10. Mixed cleanliness reviews.']];
+const map=L.map('map',{preferCanvas:true,zoomSnap:.5,minZoom:7,maxZoom:17}).setView([30,-83],8);map.attributionControl.setPrefix('').addAttribution('FDOT 2025, © OpenStreetMap contributors, Overture');
 const NP=map.createPane('nums');NP.style.zIndex=660;NP.style.pointerEvents='none';
 ['ground','quiet','traffic','route'].forEach((p,i)=>map.createPane(p).style.zIndex=300+i*40);
 const cv={};for(const p of['ground','quiet','traffic','route'])cv[p]=L.canvas({pane:p,tolerance:5});
@@ -75,7 +84,7 @@ function nums(){NP.textContent='';if(!cur)return;const box=$('l-n'),on0=!box||bo
  const lr=$('l-r');if(lr&&lr.checked)NT.filter(x=>vis(x.c)).sort((a,b)=>b.r-a.r||b.c.length-a.c.length).forEach(x=>put(x.c,x.n,x.n,x.r));
  const lt=$('l-t');if(on0&&(!lt||lt.checked))AD.filter(x=>vis(x.c)).sort((a,b)=>b.c.length-a.c.length).forEach(x=>put(x.c,x.a,x.a,0));
  NP.append(frag)}
-map.on('moveend',nums);
+map.on('moveend',nums);const far=()=>$('map').classList.toggle('far',map.getZoom()<9);map.on('zoomend',far);far();
 function show(id){cur=R.find(r=>r.id==id);if(rl)rl.remove();if(sel){sel.remove();sel=null}map.closePopup();
  const g=cur.legs;rl=L.layerGroup().addTo(map);
  L.polyline(g.map(l=>l.c),{renderer:cv.route,color:'#10201a',weight:10,interactive:false}).addTo(rl);
@@ -86,6 +95,7 @@ function show(id){cur=R.find(r=>r.id==id);if(rl)rl.remove();if(sel){sel.remove()
  $('bar').innerHTML=v.map((x,i)=>`<i style="width:${x/T*100}%;background:${B[i][2]}"></i>`).join('');
  $('mix').innerHTML=v.map((x,i)=>x<.05?'':`<div class="k"><i style="background:${B[i][2]}"></i>${B[i][1]}<b>${n1(x)} mi</b></div>`).join('');
  $('surf').textContent=`Surface: ${n1(len(g,l=>l.s=='paved'))} mi paved, ${n1(len(g,l=>l.s=='unpaved'))} mi unpaved, ${n1(len(g,l=>l.s=='unknown'))} mi not mapped. Confirm public access on ${n1(len(g,l=>l.pub=='check'))} mi.`;
+ $('stays').innerHTML=S.filter(x=>id=='all'||x[0]==id).map(x=>`<div class="st"><b>${x[0].replace('day','Night ')}: ${esc(x[1])}</b>${esc(x[5])} <a href="tel:+1${x[4].replace(/-/g,'')}">${x[4]}</a></div>`).join('');$('stay').hidden=id=='day4';
  let d=0;$('legs').innerHTML=g.map((l,i)=>{const h=l.m<.05?'':`<li><button data-i="${i}"><i style="background:${B[band(l)][2]}"></i><span>${n1(d)}</span><span>${esc(l.n)}${l.a>=1000?'<em>1,000 or more a day</em>':''}${l.pub=='check'?'<em>Confirm public</em>':''}${l.s=='unpaved'?'<em>Unpaved</em>':''}</span><span>${l.m.toFixed(1)} mi${l.a!=null?' · '+l.a.toLocaleString():''}</span></button></li>`;d+=l.m;return h}).join('');
  map.fitBounds(L.latLngBounds(g.flatMap(l=>l.c)),{padding:[24,24]});nums()}
 function pick(l){if(sel)sel.remove();sel=L.polyline(l.c,{renderer:cv.route,color:'#fff',weight:13,opacity:.6,interactive:false}).addTo(map);map.fitBounds(sel.getBounds(),{maxZoom:14,padding:[40,40]});L.popup().setLatLng(l.c[l.c.length>>1]).setContent(info(l)).openOn(map)}
@@ -97,19 +107,20 @@ const line=(c,p,o)=>L.polyline(c,{renderer:cv[p],interactive:false,...o});
 $('routes').onclick=e=>{const b=e.target.closest('.r');if(b)show(b.dataset.id)};
 $('legs').onclick=e=>{const b=e.target.closest('button');if(b)pick(cur.legs[b.dataset.i])};
 let dl=null;self.claude?.use?.('downloads').then(x=>dl=x).catch(()=>{});
-$('save').onclick=async()=>{if(!cur)return;const f=`hawthorne-ocean-pond-${cur.id}.gpx`,x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="route map" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Hawthorne to Ocean Pond, ${M[cur.id][0]}</name><trkseg>${cur.legs.flatMap(l=>l.c).map(q=>`<trkpt lat="${q[0]}" lon="${q[1]}"/>`).join('')}</trkseg></trk></gpx>`;
+$('save').onclick=async()=>{if(!cur)return;const f=`rodman-southwood-${cur.id}.gpx`,x=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="route map" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${M[cur.id][0]}</name><trkseg>${cur.legs.flatMap(l=>l.c).map(q=>`<trkpt lat="${q[0]}" lon="${q[1]}"/>`).join('')}</trkseg></trk></gpx>`;
  try{if(dl)await dl.save({filename:f,data:x});else if(self.claude)throw 0;else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([x],{type:'application/gpx+xml'}));a.download=f;a.click()}$('msg').textContent='Saved'}catch{$('msg').textContent='Couldn’t save the file here.'}};
 (async()=>{try{
- R=await get('routes');const order=['east','west'];R.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+ R=await get('routes');R.sort((a,b)=>a.id<b.id?-1:1);R.unshift({id:'all',legs:R.flatMap(r=>r.legs)});
  $('routes').innerHTML=R.map(r=>`<button class="r" data-id="${r.id}"><b><span style="font-size:16px;color:inherit">${M[r.id][0]}</span>${n1(len(r.legs,()=>1))} mi</b><span>${M[r.id][1]}</span><span>${n1(len(r.legs,l=>band(l)==0))} mi rail trail, ${n1(len(r.legs,l=>l.a>=1000))} mi on roads with 1,000+ a day</span></button>`).join('');
- towns.push(['Ocean Pond Campground',30.24,-82.5],['Hawthorne',29.592,-82.05]);show('east');const c0=R[0].legs,z=c0.at(-1).c.at(-1);
- for(const[p,t,d]of[[c0[0].c[0],'Hawthorne','right'],[z,'Ocean Pond Campground','left']])L.circleMarker(p,{radius:8,color:'#fff',weight:3,fillColor:'#10201a',fillOpacity:1,pane:'markerPane',renderer:L.svg({pane:'markerPane'}),interactive:false}).addTo(map).bindTooltip(t,{permanent:true,direction:d,className:'town',offset:[d=='left'?-8:8,0]});
- for(const[t,a,b]of[['Gainesville',29.652,-82.325],['Alachua',29.7895,-82.4875],['Starke',29.944,-82.11],['Macclenny',30.282,-82.122],['Lake Butler',30.0227,-82.3396],['Keystone Heights',29.786,-82.0315],['Waldo',29.79,-82.167],['Hampton',29.8645,-82.131],['Brooker',29.889,-82.333],['Worthington Springs',29.929,-82.423],['Raiford',30.064,-82.2365],['La Crosse',29.843,-82.405],['Olustee',30.204,-82.4287],['Melrose',29.709,-82.05],['Interlachen',29.624,-81.89]])towns.push([t,a,b]),L.tooltip({permanent:true,direction:'center',className:'town'}).setLatLng([a,b]).setContent(t).addTo(map);
+ show('all');const c0=R[0].legs,z=c0.at(-1).c.at(-1),dot=(p,t,d,c='#10201a')=>L.circleMarker(p,{radius:8,color:'#fff',weight:3,fillColor:c,fillOpacity:1,pane:'markerPane',renderer:mk,interactive:false}).addTo(map).bindTooltip(t,{permanent:true,direction:d,className:'town',offset:[d=='left'?-8:8,0]}),mk=L.svg({pane:'markerPane'});
+ dot(c0[0].c[0],'Rodman Campground','left');dot(z,'Southwood','left');towns.push(['Rodman Campground',29.52,-81.95],['Southwood',30.39,-84.3]);
+ for(const x of S)L.circleMarker([x[2],x[3]],{radius:7,color:'#fff',weight:2,fillColor:'#7a1f6b',fillOpacity:1,pane:'markerPane',renderer:mk}).addTo(map).bindPopup(`<b>${esc(x[1])}</b><br>${esc(x[5])}<br><a href="tel:+1${x[4].replace(/-/g,'')}">${x[4]}</a>`);
+ for(const[t,a,b]of[['Gainesville',29.652,-82.325],['Alachua',29.7895,-82.4875],['Starke',29.944,-82.11],['Lake City',30.19,-82.64],['Live Oak',30.295,-82.984],['Madison',30.469,-83.413],['Greenville',30.469,-83.63],['Monticello',30.545,-83.87],['Tallahassee',30.44,-84.28],['White Springs',30.33,-82.759],['Palatka',29.648,-81.638],['Florahome',29.732,-81.885],['Perry',30.117,-83.582],['Mayo',30.053,-83.175],['High Springs',29.827,-82.597],['Macclenny',30.282,-82.122],['Lake Butler',30.0227,-82.3396],['Keystone Heights',29.786,-82.0315],['Waldo',29.79,-82.167],['Hampton',29.8645,-82.131],['Brooker',29.889,-82.333],['Worthington Springs',29.929,-82.423],['Raiford',30.064,-82.2365],['La Crosse',29.843,-82.405],['Olustee',30.204,-82.4287],['Melrose',29.709,-82.05],['Interlachen',29.624,-81.89]])towns.push([t,a,b]),L.tooltip({permanent:true,direction:'center',className:['Starke','Lake City','Madison','Tallahassee','Palatka'].includes(t)?'town':'town sm'}).setLatLng([a,b]).setContent(t).addTo(map);
  const[A,U,V,T,W,F,N]=await Promise.all(['aadt','uncounted','private','trails','water','forest','named-trails'].map(get));
  L.polygon(F,{renderer:cv.ground,stroke:false,fillColor:'#cfe3c8',fillOpacity:.8,interactive:false}).addTo(map);
  W.forEach(w=>w.c.length&&L.polygon(w.c.map(x=>[x]),{renderer:cv.ground,stroke:false,fillColor:'#a9d0e6',fillOpacity:1,interactive:false}).addTo(map));
  const tr=L.layerGroup();A.sort((a,b)=>a.a-b.a).forEach(r=>line(r.c,'traffic',{color:B[band(r)][2],weight:r.a<1000?1.8:r.a<5000?2.5:3.5,opacity:.8}).addTo(tr));
- AD=A;NT=N;const rail=L.layerGroup();for(const x of N){line(x.c,'traffic',{color:'#fff',weight:x.r?8:5}).addTo(rail);line(x.c,'traffic',{color:x.r?'#00904c':'#8fce5c',weight:x.r?5:3}).addTo(rail)}const none={addTo(){},remove(){}};const defs=[['n','Vehicles per day (numbers)','#10201a',none,1],['t','FDOT traffic counts','#ee7a1c',tr,1],['r','Rail trails','#00904c',rail,1],['tr','Other named trails','#8fce5c',line(T,'quiet',{color:'#8fce5c',weight:2}),1],['u','Uncounted roads near the routes','#8b9aa3',line(U,'quiet',{color:'#8b9aa3',weight:1,opacity:.6}),1],['p','Roads marked private','#7b2fa0',line(V,'quiet',{color:'#7b2fa0',weight:2.5}),0]];
+ AD=A;NT=N;const rail=L.layerGroup();for(const x of N){line(x.c,'traffic',{color:'#fff',weight:x.r?8:5}).addTo(rail);line(x.c,'traffic',{color:x.r?'#00904c':'#8fce5c',weight:x.r?5:3}).addTo(rail)}const none={addTo(){},remove(){}};const defs=[['n','Vehicles per day (numbers)','#10201a',none,1],['t','FDOT traffic counts','#ee7a1c',tr,1],['r','Rail trails','#00904c',rail,1],['tr','Other named trails','#8fce5c',line(T,'quiet',{color:'#8fce5c',weight:2}),1],['u','Uncounted roads near the route','#8b9aa3',line(U,'quiet',{color:'#8b9aa3',weight:1,opacity:.6}),1],['p','Roads marked private','#7b2fa0',line(V,'quiet',{color:'#7b2fa0',weight:2.5}),0]];
  $('layers').innerHTML=defs.map(d=>`<label class="k"><input type="checkbox" id="l-${d[0]}" ${d[4]?'checked':''}><i style="background:${d[2]}"></i>${d[1]}</label>`).join('');
  defs.forEach(d=>{const i=$('l-'+d[0]);if(i.checked)d[3].addTo(map);i.onchange=()=>{i.checked?d[3].addTo(map):d[3].remove();nums()}});nums();
  const PV=V.map(c=>({c}));

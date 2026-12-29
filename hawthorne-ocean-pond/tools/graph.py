@@ -34,7 +34,7 @@ def status(rules,a,b):
 rows=pq.read_table('data/segment.parquet',columns=['id','names','subtype','class','subclass','access_restrictions','road_surface','connectors','routes','sources','geometry']).to_pylist()
 E=[]
 for r in rows:
-    if r['subtype']!='road': continue
+    if r['subtype']!='road' or r['subclass'] in('driveway','parking_aisle','drive_through','sidewalk') or r['class']=='steps': continue
     g=shapely.from_wkb(r['geometry']); cs=sorted({(c['at'],c['connector_id']) for c in r['connectors']})
     gp=shapely.transform(g,lambda x:__import__('numpy').column_stack(P(x[:,0],x[:,1])))
     for (a,i),(b,j) in zip(cs,cs[1:]):

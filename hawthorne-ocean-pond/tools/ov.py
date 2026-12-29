@@ -2,7 +2,7 @@ import pyarrow.dataset as ds, pyarrow.fs as fs, pyarrow.parquet as pq, pyarrow.c
 from concurrent.futures import ThreadPoolExecutor
 s3=fs.S3FileSystem(anonymous=True,region="us-west-2",proxy_options=__import__('os').environ.get("HTTPS_PROXY"))
 R="overturemaps-us-west-2/release/2026-12-16.0"
-f=(pc.field("bbox","xmin")<-81.80)&(pc.field("bbox","xmax")>-82.80)&(pc.field("bbox","ymin")<30.45)&(pc.field("bbox","ymax")>29.40)
+f=(pc.field("bbox","xmin")<-81.55)&(pc.field("bbox","xmax")>-84.42)&(pc.field("bbox","ymin")<30.70)&(pc.field("bbox","ymax")>29.35)
 for th,ty in [("transportation","segment"),("transportation","connector"),("base","land_use")]:
     t=time.time()
     d=ds.dataset(f"{R}/theme={th}/type={ty}/",filesystem=s3,format="parquet")

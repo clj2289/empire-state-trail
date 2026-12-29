@@ -1,7 +1,7 @@
 import json,urllib.request,urllib.parse,sys,time
 from concurrent.futures import ThreadPoolExecutor
 M='https://gis.fdot.gov/arcgis/rest/services/FTO/fto_PROD/MapServer/'; A='https://services1.arcgis.com/O1JpcwDW8sjYuddV/arcgis/rest/services/'
-BB=dict(geometry='-82.80,29.40,-81.80,30.45',geometryType='esriGeometryEnvelope',inSR=4326,spatialRel='esriSpatialRelIntersects')
+BB=dict(geometry='-84.42,29.35,-81.55,30.70',geometryType='esriGeometryEnvelope',inSR=4326,spatialRel='esriSpatialRelIntersects')
 def q(u,p):
     for k in range(4):
         try:
