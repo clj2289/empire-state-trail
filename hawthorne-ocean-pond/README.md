@@ -1,9 +1,10 @@
 # Rodman to Southwood
 
-Static map of five bike routes from Rodman Campground (near Palatka, FL) to Southwood in Tallahassee, over FDOT 2025 traffic counts (AADT).
+Static map of six bike routes from Rodman Campground (near Palatka, FL) to Southwood in Tallahassee, over FDOT 2025 traffic counts (AADT).
 Serve this folder with any web server, e.g. `python3 -m http.server`, and open `index.html`.
 
 - `foster.gpx`: nights at the Holiday Inn Express in Starke, Stephen Foster State Park and the Best Western Plus in Madison, then Tram Road into Southwood.
+- `fosterbw.gpx`: the same, but at the Best Western in Starke.
 - `low.gpx`: fewest cars per mile. `paved.gpx`: more cars, little dirt. `pond.gpx` and `pondpaved.gpx`: the same two by Ocean Pond Campground.
 - `fdot-aadt-2025-florida.geojson.gz`: full statewide 2025 AADT layer from FDOT (21,612 segments)
 - `data/`: trimmed layers the page loads (rail trails are in `named-trails.json`)
