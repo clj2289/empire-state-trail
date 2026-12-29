@@ -43,7 +43,7 @@ li i{align-self:stretch;border-radius:3px}li em{font-style:normal;color:#9a3b00;
 <section><h2>Traffic along this route</h2><div class="bar" id="bar"></div><div id="mix"></div>
 <p class="s" id="surf" style="margin-top:8px"></p>
 <button id="save">Save GPX</button> <span class="s" id="msg" role="status"></span></section>
-<section><h2>Map layers</h2><p class="s">Numbers are vehicles per day (AADT). Only named, off-road trails count as trail; sidewalks and bike lanes count as the road beside them. Purple pins are places to stay. White tags are miles from Rodman, and there are more as you zoom in. Dark tags are traffic on your route, green tags name the rail trails. Zoom in to see more. No number means FDOT has no count.</p><div id="layers"></div></section>
+<section><h2>Map layers</h2><p class="s">Numbers are vehicles per day (AADT). Only named, off-road trails count as trail; sidewalks and bike lanes count as the road beside them. Purple pins are places to stay. White tags are miles from Rodman, and there are more as you zoom in. Dark tags are traffic on your route; at 1,000 or more a day they also give the length of that stretch. Green tags name the rail trails. Zoom in to see more. No number means FDOT has no count.</p><div id="layers"></div></section>
 <section><h2>Check before you ride</h2>
 <p class="s">This route uses no road OpenStreetMap marks private. “Confirm public” means FDOT has no record of the road, so nothing independent shows it’s public. Tap one for a Street View link.</p>
 <p class="s">The route skips the unpaved Ocala National Forest roads. Most small roads have no surface listed anywhere, so some may still be sand or mud after rain.</p></section>
@@ -72,8 +72,9 @@ const TX=['','','','#1a7199','#1d4f96','#7d5600','#a84600','#9c0f26'],towns=[];c
 const at=(c,f)=>{const P=c.map(q=>map.latLngToContainerPoint(q));let t=0,d=[0];for(let i=1;i<P.length;i++)d.push(t+=P[i].distanceTo(P[i-1]));const g=t*f;let i=1;while(i<P.length-1&&d[i]<g)i++;const k=(g-d[i-1])/((d[i]-d[i-1])||1);return P[i-1].add(P[i].subtract(P[i-1]).multiplyBy(k))};
 function nums(){NP.textContent='';if(!cur)return;const box=$('l-n'),on0=!box||box.checked;
  const z=map.getSize(),tw=towns.map(([t,a,b])=>{const p=map.latLngToContainerPoint([a,b]),w=t.length*3.8;return[p.x-w,p.y-9,p.x+w,p.y+9]}),took=[],seen=[],frag=document.createDocumentFragment();const ls=$('l-st');if(!ls||ls.checked)(S[cur.id]||[]).forEach(q=>q.p.forEach((s,j)=>{if(j&&map.getZoom()<9)return;const p=map.latLngToContainerPoint([s.y,s.x]);took.push([p.x-14,p.y-14,p.x+14,p.y+14])}));
- const put=(c,v,id,on)=>{const nm=typeof v=='string',t=v.toLocaleString(),w=t.length*(on&&!nm?4.2:3.6)+(on?9:3),h=on?13:8;
-  for(const f of FR){const p=at(c,f);if(p.x<w||p.y<h||p.x>z.x-w||p.y>z.y-h)continue;
+ const put=(c,v,id,on,mi)=>{const nm=typeof v=='string',t=v.toLocaleString()+(mi?` · ${mi<.1?'<0.1':n1(mi)} mi`:''),w=t.length*(on&&!nm?4.2:3.6)+(on?9:3),h=on?13:8;
+  const near1=mi&&map.getZoom()>=11?[[0,-28],[0,28],[-w-18,0],[w+18,0],[-w-10,28],[w+10,28],[-w-10,-28],[w+10,-28],[0,46],[0,-46],[-w-18,46],[w+18,-46]]:[];
+  for(const f of [...FR,...near1]){const p=f.length?at(c,.5).add(f):at(c,f);if(f.length&&line2.some(([a,b])=>[-w,-w/2,0,w/2,w].some(o=>L.LineUtil.pointToSegmentDistance(p.add([o,0]),a,b)<h+3)))continue;if(p.x<w||p.y<h||p.x>z.x-w||p.y>z.y-h)continue;
    if(seen.some(s=>s[2]==id&&Math.hypot(s[0]-p.x,s[1]-p.y)<(nm?420:on?90:170)))return;
    const b=[p.x-w,p.y-h,p.x+w,p.y+h];if((on?took:took.concat(tw)).some(k=>b[0]<k[2]&&b[2]>k[0]&&b[1]<k[3]&&b[3]>k[1]))continue;
    if(!on&&!nm&&line2.some(([a,c])=>L.LineUtil.pointToSegmentDistance(p,a,c)<h+7))continue;
@@ -81,11 +82,15 @@ function nums(){NP.textContent='';if(!cur)return;const box=$('l-n'),on0=!box||bo
  // Keep other roads' numbers off the route line, so none reads as traffic on the trail.
  const rp=cur.legs.flatMap(l=>l.c).map(q=>map.latLngToContainerPoint(q)),line2=[];for(let i=1,a=rp[0];i<rp.length;i++)if(rp[i].distanceTo(a)>6||i==rp.length-1){if(Math.max(a.x,rp[i].x)>-20&&Math.min(a.x,rp[i].x)<z.x+20&&Math.max(a.y,rp[i].y)>-20&&Math.min(a.y,rp[i].y)<z.y+20)line2.push([a,rp[i]]);a=rp[i]}
  const vb=map.getBounds(),vis=c=>vb.intersects(L.latLngBounds(c));
- // Mile markers go down first, so nothing else can cover them.
+ // Join back-to-back pieces with the same count, so a busy tag gives the whole stretch.
+ const runs=[];let pr=null;for(const l of cur.legs){if(pr&&l.a!=null&&pr.a==l.a){pr.m+=l.m;pr.c=pr.c.concat(l.c.slice(1))}else runs.push(pr={a:l.a,n:l.n,m:l.m,c:l.c})}
+ const tag=f=>{if(on0)runs.filter(l=>l.a!=null&&f(l)&&vis(l.c)).sort((a,b)=>(b.a>=1000)-(a.a>=1000)||b.m-a.m).forEach(l=>l.a>=1000?put(l.c,l.a,'r'+runs.indexOf(l),1,l.m):put(l.c,l.a,l.a,1))};
+ // Busy stretches get their tags first (only the long ones when zoomed out), then mile markers, then the rest.
+ const first=l=>l.a>=1000&&(l.m>=1||map.getZoom()>=11);tag(first);
  const lm=$('l-mm');if(!lm||lm.checked){const Z=map.getZoom(),st=Z<9?20:Z<10.5?10:Z<12?5:1;let d=0,m=st;for(const l of cur.legs){for(;m<=d+l.m;m+=st){const p=at(l.c,(m-d)/l.m),t='mi '+m,w=t.length*3.6+7,b=[p.x-w,p.y-11,p.x+w,p.y+11];
   if(p.x<0||p.y<0||p.x>z.x||p.y>z.y||took.some(k=>b[0]<k[2]&&b[2]>k[0]&&b[1]<k[3]&&b[3]>k[1]))continue;
   took.push(b);const q=map.containerPointToLayerPoint(p),e=document.createElement('span');e.className='n mm';e.textContent=t;e.style.left=q.x+'px';e.style.top=q.y+'px';frag.append(e)}d+=l.m}}
- if(on0)cur.legs.filter(l=>l.a!=null&&vis(l.c)).sort((a,b)=>b.m-a.m).forEach(l=>put(l.c,l.a,l.a,1));
+ tag(l=>!first(l));
  const lr=$('l-r');if(lr&&lr.checked)NT.filter(x=>vis(x.c)).sort((a,b)=>b.r-a.r||b.c.length-a.c.length).forEach(x=>put(x.c,x.n,x.n,x.r));
  const lt=$('l-t');if(on0&&(!lt||lt.checked))AD.filter(x=>vis(x.c)).sort((a,b)=>b.c.length-a.c.length).forEach(x=>put(x.c,x.a,x.a,0));
  NP.append(frag)}
