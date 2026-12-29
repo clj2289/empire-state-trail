@@ -1,9 +1,9 @@
 # Rodman to Southwood
 
-Static map of a four-day bike route from Rodman Campground (near Palatka, FL) to Southwood in Tallahassee, over FDOT 2025 traffic counts (AADT).
+Static map of two bike routes from Rodman Campground (near Palatka, FL) to Southwood in Tallahassee, over FDOT 2025 traffic counts (AADT).
 Serve this folder with any web server, e.g. `python3 -m http.server`, and open `index.html`.
 
-- `day1.gpx` to `day4.gpx`: one track a day.
+- `low.gpx`: fewest cars per mile. `paved.gpx`: more cars, little dirt.
 - `fdot-aadt-2025-florida.geojson.gz`: full statewide 2025 AADT layer from FDOT (21,612 segments)
 - `data/`: trimmed layers the page loads (rail trails are in `named-trails.json`)
 - `tools/`: how it was built. From an empty folder holding `data/`, `fdot/` and these files as `scripts/`, run

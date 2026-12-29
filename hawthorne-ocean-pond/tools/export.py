@@ -13,9 +13,10 @@ def dump(n,rows):
     with open(f'{O}/data/{n}.json','w') as f: f.write('[\n'+',\n'.join(json.dumps(r,separators=(',',':')) for r in rows)+'\n]\n')
     import os; print(n,len(rows),os.path.getsize(f'{O}/data/{n}.json')//1024,'KB')
 # FDOT flags these as rail projects (RAIL_PROJ=Y); Waldo Road Greenway is also on an old rail bed.
-RAIL={'Gainesville-Hawthorne State Trail':'Gainesville–Hawthorne State Trail','Downtown Connector Rail-Trail':'Downtown Connector','6th Street Rail-Trail':'6th Street Rail Trail','Depot Avenue Rails-to-Trails Bike Path':'Depot Avenue Trail','Waldo Road Greenway':'Waldo Road Greenway','Palatka-Lake Butler State Trail':'Palatka–Lake Butler State Trail','Jacksonville-Baldwin Trail':'Jacksonville–Baldwin Rail Trail','Suwannee River Greenway at Branford':'Suwannee River Greenway'}
+RAIL={'Gainesville-Hawthorne State Trail':'Gainesville–Hawthorne State Trail','Downtown Connector Rail-Trail':'Downtown Connector','6th Street Rail-Trail':'6th Street Rail Trail','Depot Avenue Rails-to-Trails Bike Path':'Depot Avenue Trail','Waldo Road Greenway':'Waldo Road Greenway','Palatka-Lake Butler State Trail':'Palatka–Lake Butler State Trail','Tallahassee-Saint Marks Historic Railroad State Trail':'Tallahassee–St. Marks Trail','Jacksonville-Baldwin Trail':'Jacksonville–Baldwin Rail Trail','Suwannee River Greenway at Branford':'Suwannee River Greenway'}
 SR20=lambda e:e['cls']=='cycleway' and not e['name'] and e['g'].coords[0][0]<-81.86 and e['g'].coords[0][0]>-82.06 and e['g'].coords[0][1]<29.64
 # routes -> legs
+EST=dict(residential=100,living_street=50,unclassified=150,tertiary=400,secondary=1000,primary=8000,trunk=15000)   # same guesses as final.py
 SUR=dict(paved='paved',unpaved='unpaved',dirt='unpaved',gravel='unpaved')
 out=[]
 for rid,P in R.items():
@@ -25,7 +26,7 @@ for rid,P in R.items():
         nm=('Sidewalk beside '+e['side'] if e['k']=='side' and e['side'] else 'Palatka to Hawthorne path (SR 20)' if SR20(e) else e['name']) or (('Road '+'/'.join(e['refs'])) if e['refs'] else {'trail':'Bike path','sidepath':'Roadside bike path','crossing':'Crossing','forest':'Campground / forest road'}.get(e['k'],'Unnamed road'))
         pub='trail' if e['k'] in('trail','sidepath','crossing') else 'fdot' if e['inv'] else 'forest' if e['k']=='forest' or 'National Forest' in nm else 'tagged' if e['acc'] in('public','bike') else 'check'
         s='paved' if e['k'] in('trail','sidepath') else 'unpaved' if n in DIRT else SUR.get(e['surf'],'unknown')
-        k=dict(n=nm,k=e['k'],r=int(e['name'] in RAIL and e['k']=='trail'),a=e['aadt'],t=e.get('truck'),pub=pub,s=s)
+        k=dict(n=nm,k=e['k'],r=int(e['name'] in RAIL and e['k']=='trail'),a=e['aadt'],t=e.get('truck'),e=0 if e['k'] in('trail','crossing') else 20 if e['k']!='road' else EST.get(e['cls'],100),pub=pub,s=s)
         if legs and all(legs[-1][x]==k[x] for x in k): legs[-1]['m']+=e['m']; legs[-1]['c']+=c[1:]
         else: legs.append(dict(k,m=e['m'],c=c))
     for l in legs: l['m']=round(l['m']/1609.344,3)
@@ -36,11 +37,11 @@ for rid,P in R.items():
     gap=max(abs(a['c'][-1][0]-b['c'][0][0])+abs(a['c'][-1][1]-b['c'][0][1]) for a,b in zip(legs,legs[1:]))
     print(rid,'total',f(lambda l:1),'trail',f(lambda l:l['k'] in('trail','sidepath')),'uncounted road',f(lambda l:l['k'] in('road','forest') and l['a'] is None),'<1000',f(lambda l:l['a'] is not None and l['a']<1000),'1000-2000',f(lambda l:l['a'] and 1000<=l['a']<2000),'500-999',f(lambda l:l['a'] and 500<=l['a']<1000),'>=1000',f(lambda l:l['a'] and l['a']>=1000),'>=2000',f(lambda l:l['a'] and l['a']>=2000),'>=5000',f(lambda l:l['a'] and l['a']>=5000),'check-private',f(lambda l:l['pub']=='check'),'surf?',f(lambda l:l['s']=='unknown'),'unpaved',f(lambda l:l['s']=='unpaved'),'gap',gap,'private-tagged',sum(E[n]['acc']=='private' for n,_ in P))
     pts=[(q[1],q[0]) for l in legs for q in l['c']]
-    names={'day1':'Day 1, Rodman to Starke','day2':'Day 2, Starke to Lake City','day3':'Day 3, Lake City to Madison','day4':'Day 4, Madison to Southwood'}
+    names={'low':'Rodman to Southwood, lowest traffic','paved':'Rodman to Southwood, mostly paved'}
     open(f'{O}/{rid}.gpx','w').write('<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="route planner" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>%s</name><trkseg>\n'%names[rid]+'\n'.join(f'<trkpt lat="{y}" lon="{x}"/>' for x,y in pts)+'\n</trkseg></trk></gpx>\n')
 dump('routes',out)
 # aadt
-wide=shapely.union_all([shapely.linestrings([(q[1],q[0]) for l in r['legs'] for q in l['c']]) for r in out]).simplify(.01).buffer(.17); shapely.prepare(wide)
+wide=shapely.union_all([shapely.LineString([(q[1],q[0]) for l in r['legs'] for q in l['c']]).simplify(.003).buffer(.17) for r in out]); shapely.prepare(wide)
 A=[]
 for f in json.load(open('fdot/aadt_2025_florida.geojson'))['features']:
     if not f['geometry']: continue
@@ -49,9 +50,9 @@ for f in json.load(open('fdot/aadt_2025_florida.geojson'))['features']:
     p=f['properties']; g=g.simplify(.00006)
     for q in getattr(g,'geoms',[g]): A.append(dict(a=p['AADT'],t=p['TFCTR'],r=p['ROADWAY'],s=p['COSITE'],f=(p['DESC_FRM'] or '').strip(),o=(p['DESC_TO'] or '').strip(),c=rnd(q.coords)))
 dump('aadt',A)
-near=shapely.union_all([shapely.linestrings([(q[1],q[0]) for l in r['legs'] for q in l['c']]) for r in out]).buffer(.018); shapely.prepare(near)
+near=shapely.union_all([shapely.LineString([(q[1],q[0]) for l in r['legs'] for q in l['c']]).simplify(.0005).buffer(.018) for r in out]); shapely.prepare(near)
 def grp(q,tol=.00006):
-    L=[e['g'] for e in E if q(e) and near.intersects(e['g'])]
+    L=np.array([e['g'] for e in E if q(e)]); L=L[shapely.intersects(near,L)]
     m=shapely.line_merge(shapely.union_all(L)); return [rnd(x.simplify(tol).coords) for x in getattr(m,'geoms',[m])]
 dump('uncounted',grp(lambda e:e['k']=='road' and e['aadt'] is None))
 dump('private',grp(lambda e:e['acc']=='private' and e['cls'] in('residential','service','track','unclassified','tertiary','secondary') and e['sub'] not in('driveway','parking_aisle') and e['m']>60))

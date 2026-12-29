@@ -80,18 +80,30 @@ def summ(P):
     f=lambda q:round(sum(E[n]['m'] for n,_ in P if q(E[n]))/1609.344,1); a=lambda e:e['aadt'] or 0
     return dict(mi=f(lambda e:1),trail=f(lambda e:e['k']=='trail'),k1=f(lambda e:a(e)>=1000),k2=f(lambda e:a(e)>=2000),k5=f(lambda e:a(e)>=5000),unc=f(lambda e:e['k']!='trail' and not a(e)),chk=f(lambda e:e['k']=='road' and not e['inv'] and e['acc'] not in('public','bike')),dirt=f(dirt))
 
+K=300.; LEGS=[('rodman','southwood')]; KS=(1500.,600.,250.,100.)
+# Uncounted roads: assumed cars a day by class. FDOT counts the busier ones, so its own numbers run far too high for these.
+import numpy as np
+_q=collections.defaultdict(list)
+for e in E:
+    if e['aadt'] is not None and e['k']=='road': _q[e['cls']].append(e['aadt'])
+EST=dict(residential=100.,living_street=50.,unclassified=150.,tertiary=400.,secondary=1000.,primary=8000.,trunk=15000.)
+def cars(e): return 0. if e['k'] in('trail','crossing') else e['aadt'] if e['aadt'] is not None else EST.get(e['cls'],0) if e['k']=='road' else 20.
+route.GUESS.clear(); route.GUESS.update(EST)
+def traffic(a): return 1+a/K     # cost grows in proportion to cars passed
+route.traffic=traffic
+def expo(P):
+    q=summ(P); t=sum(cars(E[n])*E[n]['m'] for n,_ in P)/1609.344; mx=collections.Counter()
+    for n,_ in P: mx[E[n]['aadt'] or 0]+=E[n]['m']/1609.344
+    return dict(avg=round(t/q['mi']),total=round(t),top=max(a for a,m in mx.items() if m>.1),counted=round(sum((E[n]['aadt'] or 0)*E[n]['m'] for n,_ in P if E[n]['k']!='trail')/1609.344),**q)
 if __name__=='__main__':
     import multiprocessing as mp
-    ST=dict(STOPS,starke=(-82.1062,29.9575),koa=(-82.1197,29.9321),blanche=(-82.6373,30.191),lc75=(-82.6864,30.1818),mad10=(-83.3572,30.3983))
+    ST=dict(STOPS,starke=(-82.1062,29.9575),koa=(-82.1197,29.9321),blanche=(-82.6373,30.191),lc75=(-82.6864,30.1818),monti=(-83.8746,30.5453),mad10=(-83.3572,30.3983))
     ok={x for e in E if e['k']=='road' for x in(e['u'],e['v'])}
     N={k:min(ok,key=lambda i:((pos[i][0]-p[0])*.866)**2+(pos[i][1]-p[1])**2) for k,p in ST.items()}
-    LEGS=[('rodman','starke'),('starke','lc75'),('lc75','madison'),('madison','southwood')]
-    J=[(a,b,5) for a,b in LEGS]+[('starke','lc75',-3)]   # negative: keep off 5,000+ roads
+    J=dict(low=(15.,4.),paved=(15.,12.))   # K: cars that cost as much as riding a mile again; DM: dirt penalty
     def go(j):
-        global H,NOHWY
-        a,b,H=j; NOHWY=H<0; H=abs(H); return j,many(N[a],[N[b]])[N[b]][1]
-    with mp.get_context('fork').Pool(4) as p: M=dict(p.map(go,J,chunksize=1))
-    for k in J: print(k,summ(M[k]))
-    R=dict(day1=M['rodman','starke',5],day2=M['starke','lc75',-3],day3=M['lc75','madison',5],day4=M['madison','southwood',5])
-    for k,P in R.items(): print(k,summ(P)); route.show(P)
+        global K,DM
+        K,DM=J[j]; return j,many(N['rodman'],[N['southwood']])[N['southwood']][1]
+    with mp.get_context('fork').Pool(2) as p: R=dict(p.map(go,J,chunksize=1))
+    for k,P in R.items(): print(k,expo(P)); route.show(P)
     pickle.dump(R,open('data/final.pkl','wb')); pickle.dump({n for P in R.values() for n,_ in P if dirt(E[n])},open('data/dirt.pkl','wb'))
