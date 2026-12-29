@@ -5,7 +5,7 @@ Serve this folder with any web server, e.g. `python3 -m http.server`, and open `
 
 - `*.gpx`: the three routes
 - `fdot-aadt-2025-florida.geojson.gz`: full statewide 2025 AADT layer from FDOT (21,612 segments)
-- `data/`: trimmed layers the page loads
+- `data/`: trimmed layers the page loads (rail trails are in `named-trails.json`)
 - `tools/`: how it was built. From an empty folder holding `data/`, `fdot/` and these files as `scripts/`, run
   `dl`, `ov`, `bg`, `graph`, `join`, `pub`, `final`, then `export <this folder>`.
   Needs `pyarrow shapely pyproj numpy`.
