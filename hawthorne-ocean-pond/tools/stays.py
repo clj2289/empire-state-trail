@@ -15,7 +15,7 @@ P={'Starke':[
  ['White Springs B&B',30.33,-82.7551,'386-397-4252','B&B','3.9 of 5. Couldn’t confirm it’s open. Call first.']],
 'Madison':[
  ['Unity House B&B',30.4667,-83.4135,'850-973-4556','B&B','4.9 of 5. Newest review I found is May 2025, so call first.'],
- ['Best Western Plus Madison',30.3983,-83.3572,'850-973-2020','Hotel','By I-10. Mixed reviews.'],
+ ['Best Western Plus Madison',30.3983,-83.3572,'850-973-2020','Hotel','By I-10. Cleanliness 8 to 8.6 of 10. Two reviews mention mold or water damage, so look at the room first.'],
  ['Ragans Family Campground',30.3965,-83.369,'850-973-8269','Tents and cabins','By I-10. No recent reviews found.']],
 'Newport and St. Marks':[
  ['Newport Campground',30.1977,-84.1763,'850-745-7780','Tents','County campground. Some sites flood, so ask which are dry.'],
@@ -25,6 +25,7 @@ P={'Starke':[
  ['1872 Denham Inn',30.5437,-83.8738,'850-933-0456','B&B','4.6 of 5, with 2026 reviews.'],
  ['Super 8 Monticello',30.4744,-83.8914,'850-347-1541','Motel','By I-10. Cleanliness 7.2 of 10, mixed.']]}
 G=dict(foster=['Starke','White Springs','Madison'],low=['Starke','Branford','Madison','Newport and St. Marks'],paved=['Starke','Branford','Madison','Monticello'],pond=['Starke','Ocean Pond','White Springs','Madison','Newport and St. Marks'],pondpaved=['Starke','Ocean Pond','White Springs','Madison','Monticello'])
+FIRST=dict(foster=['Holiday Inn Express Starke','Best Western Plus Madison'])   # the rider's picks lead their town
 def where(r,la,lo):
     best=(9e9,0);d=0
     for l in r['legs']:
@@ -37,7 +38,7 @@ out={}
 for r in json.load(open(f'{O}/data/routes.json')):
     out[r['id']]=[]
     for g in G[r['id']]:
-        L=[dict(zip(('n','y','x','p','t','s'),p),**dict(zip(('mi','off'),where(r,p[1],p[2])))) for p in P[g]]
+        L=[dict(zip(('n','y','x','p','t','s'),p),**dict(zip(('mi','off'),where(r,p[1],p[2])))) for p in sorted(P[g],key=lambda p:p[0] not in FIRST.get(r['id'],[]))]
         out[r['id']].append(dict(g=g,mi=L[0]['mi'],p=L))
     print(r['id'],[(g['g'],g['mi'],[(p['n'][:14],p['mi'],p['off']) for p in g['p']]) for g in out[r['id']]])
 json.dump(out,open(f'{O}/data/stays.json','w'),ensure_ascii=False,separators=(',',':'))
