@@ -20,6 +20,8 @@ button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border:1px soli
 .r b{display:flex;justify-content:space-between}.r span{display:block;font-size:14px;color:var(--mute)}
 .bar{display:flex;height:18px;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block}
 .k{display:flex;align-items:center;gap:9px;font-size:14px;padding:2px 0}.k i{width:26px;height:6px;border-radius:3px;flex:none}.k b{margin-left:auto;font-weight:600}
+.k .dirt{height:14px;background:linear-gradient(#8a4510 4px,#8b9aa3 4px 10px,#8a4510 10px)}.k .chk{height:10px;background:repeating-linear-gradient(90deg,#fff 0 4px,#0000 4px 9px) 3px 4px/100% 2px no-repeat,#8b9aa3;border:2px solid #10201a;box-sizing:border-box}
+li em.d{color:#8a4510;font-weight:600}
 label.k{min-height:36px;cursor:pointer}label input{width:18px;height:18px;accent-color:var(--pine)}
 #save{padding:0 16px;background:var(--pine);color:#fff;border:0}
 ol{list-style:none;margin:0;padding:0}li button{display:grid;grid-template-columns:8px 46px minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;padding:6px 0;font-size:14px}
@@ -80,16 +82,18 @@ map.on('moveend',nums);const far=()=>$('map').classList.toggle('far',map.getZoom
 function show(id){cur=R.find(r=>r.id==id);if(rl)rl.remove();if(sel){sel.remove();sel=null}map.closePopup();
  const g=cur.legs;rl=L.layerGroup().addTo(map);
  L.polyline(g.map(l=>l.c),{renderer:cv.route,color:'#10201a',weight:10,interactive:false}).addTo(rl);
+ const D=g.filter(l=>l.s=='unpaved');[['#fff',18],['#8a4510',15]].forEach(([color,weight])=>L.polyline(D.map(l=>l.c),{renderer:cv.route,color,weight,interactive:false}).addTo(rl));
  g.forEach(l=>L.polyline(l.c,{renderer:cv.route,color:B[band(l)][2],weight:5.5,interactive:false}).addTo(rl));
  g.filter(l=>l.pub=='check').forEach(l=>L.polyline(l.c,{renderer:cv.route,color:'#fff',weight:2,dashArray:'3 7',interactive:false}).addTo(rl));
  document.querySelectorAll('.r').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id==id));
  const T=len(g,()=>1),v=B.map((_,i)=>len(g,l=>band(l)==i));
  $('bar').innerHTML=v.map((x,i)=>`<i style="width:${x/T*100}%;background:${B[i][2]}"></i>`).join('');
  $('mix').innerHTML=v.map((x,i)=>x<.05?'':`<div class="k"><i style="background:${B[i][2]}"></i>${B[i][1]}<b>${n1(x)} mi</b></div>`).join('');
- $('surf').textContent=`Surface: ${n1(len(g,l=>l.s=='paved'))} mi paved, ${n1(len(g,l=>l.s=='unpaved'))} mi unpaved, ${n1(len(g,l=>l.s=='unknown'))} mi not mapped. Confirm public access on ${n1(len(g,l=>l.pub=='check'))} mi.`;
- let d=0;$('legs').innerHTML=g.map((l,i)=>{const h=l.m<.05?'':`<li><button data-i="${i}"><i style="background:${B[band(l)][2]}"></i><span>${n1(d)}</span><span>${esc(l.n)}${l.a>=1000?'<em>1,000 or more a day</em>':''}${l.pub=='check'?'<em>Confirm public</em>':''}${l.s=='unpaved'?'<em>Unpaved</em>':''}</span><span>${l.m.toFixed(1)} mi${l.a!=null?' · '+l.a.toLocaleString():''}</span></button></li>`;d+=l.m;return h}).join('');
+ $('mix').innerHTML+=`<div class="k" style="margin-top:8px"><i class="dirt"></i>Dirt or gravel (brown edges)<b>${n1(len(D,()=>1))} mi</b></div><div class="k"><i class="chk"></i>Confirm public (white dots)<b>${n1(len(g,l=>l.pub=='check'))} mi</b></div>`;
+ $('surf').textContent=`Surface: ${n1(len(g,l=>l.s=='paved'))} mi paved, ${n1(len(g,l=>l.s=='unpaved'))} mi unpaved, ${n1(len(g,l=>l.s=='unknown'))} mi not mapped, so some of that may be dirt too. Confirm public access on ${n1(len(g,l=>l.pub=='check'))} mi.`;
+ let d=0;$('legs').innerHTML=g.map((l,i)=>{const h=l.m<.05?'':`<li><button data-i="${i}"><i style="background:${B[band(l)][2]}"></i><span>${n1(d)}</span><span>${esc(l.n)}${l.a>=1000?'<em>1,000 or more a day</em>':''}${l.pub=='check'?'<em>Confirm public</em>':''}${l.s=='unpaved'?'<em class="d">Dirt or gravel</em>':''}</span><span>${l.m.toFixed(1)} mi${l.a!=null?' · '+l.a.toLocaleString():''}</span></button></li>`;d+=l.m;return h}).join('');
  map.fitBounds(L.latLngBounds(g.flatMap(l=>l.c)),{padding:[24,24]});nums()}
-function pick(l){if(sel)sel.remove();sel=L.polyline(l.c,{renderer:cv.route,color:'#fff',weight:13,opacity:.6,interactive:false}).addTo(map);map.fitBounds(sel.getBounds(),{maxZoom:14,padding:[40,40]});L.popup().setLatLng(l.c[l.c.length>>1]).setContent(info(l)).openOn(map)}
+function pick(l){if(sel)sel.remove();sel=L.polyline(l.c,{renderer:cv.route,color:'#ffd21f',weight:26,interactive:false}).addTo(map).bringToBack();map.fitBounds(sel.getBounds(),{maxZoom:14,padding:[40,40]});L.popup().setLatLng(l.c[l.c.length>>1]).setContent(info(l)).openOn(map)}
 const near=(rows,p,max)=>{let best=null,bd=max;const pad=max*360/(256*2**map.getZoom()),la=p.lat,lo=p.lng;
  for(const r of rows){const c=r.c;for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i];if(Math.max(a[0],b[0])<la-pad||Math.min(a[0],b[0])>la+pad||Math.max(a[1],b[1])<lo-pad||Math.min(a[1],b[1])>lo+pad)continue;
  const P=x=>map.latLngToLayerPoint(x),d=L.LineUtil.pointToSegmentDistance(P(p),P(a),P(b));if(d<bd){bd=d;best=r}}}return best};
