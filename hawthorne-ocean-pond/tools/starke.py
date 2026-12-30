@@ -1,7 +1,7 @@
 # Last step after export.py and stays.py: adds the route that starts at the Best Western in Starke, first in the list.
 import json,math,sys
 O=sys.argv[1]; R=json.load(open(O+'/data/routes.json')); S=json.load(open(O+'/data/stays.json'))
-R=[r for r in R if r['id']!='starke']; F=next(r for r in R if r['id']=='fosterbw'); h=S['fosterbw'][0]['p'][0]
+R=[r for r in R if r['id']!='starke']; F=next(r for r in R if r['id']=='bw229'); h=S['bw229'][0]['p'][0]
 D=lambda a,b:math.hypot((a[0]-b[0])*68.9,(a[1]-b[1])*69.17*math.cos(math.radians(a[0])))
 L=lambda c:sum(D(a,b) for a,b in zip(c,c[1:]))
 d=0;best=None
@@ -14,7 +14,7 @@ for i,l in enumerate(F['legs']):
 _,i,j=best; l=F['legs'][i]; legs=F['legs'][i+1:]
 if j<len(l['c'])-1: legs=[dict(l,c=l['c'][j:],m=round(l['m']*L(l['c'][j:])/L(l['c']),3))]+legs
 off=sum(x['m'] for x in F['legs'])-sum(x['m'] for x in legs)
-S['starke']=[dict(g,mi=g['mi']-off,p=[dict(p,mi=p['mi']-off) for p in g['p']]) for g in S['fosterbw'][1:]]
+S['starke']=[dict(g,mi=g['mi']-off,p=[dict(p,mi=p['mi']-off) for p in g['p']]) for g in S['bw229'][1:]]
 # Tonight is at the Suwannee Bicycle Association on Bridge Street, so skip the out-and-back into Stephen Foster.
 a=next(i for i,x in enumerate(legs) if x['n']=='Foster Barnes Drive')
 i,j=a,next(j for j in range(a+1,a+6) if legs[j]['c'][0]==legs[a]['c'][0])
@@ -39,6 +39,7 @@ def gpx(f,n,Q,W): open(O+'/'+f,'w').write('<?xml version="1.0" encoding="UTF-8"?
 gpx('starke.gpx','Starke to Southwood',P,[h]+[p for g in G for p in g['p']]); gpx('white-springs.gpx','SBA HQ, White Springs to Southwood',Q,[G[0]['p'][0]]+G[1]['p'])
 print('HQ mile',round(hq,2),'tomorrow file',round(L(Q),1),Q[:3])
 T=lambda q:round(sum(x['m'] for x in legs if q(x)),1)
+R=[r for r in R if r['id']!='bw229']; S.pop('bw229')
 print('hotel gap ft',round(best[0]*5280),'cut at',round(off,2),'total',T(lambda x:1),'dirt',T(lambda x:x['s']=='unpaved'),'1k+',T(lambda x:(x['a'] or 0)>=1000),[(g['g'],round(g['mi'],1)) for g in S['starke']],[(x['n'],x['m']) for x in legs[:5]])
 json.dump(S,open(O+'/data/stays.json','w'),separators=(',',':'))
 open(O+'/data/routes.json','w').write('[\n'+',\n'.join(json.dumps(r,separators=(',',':')) for r in [dict(id='starke',legs=legs)]+R)+'\n]\n')
