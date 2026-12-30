@@ -27,7 +27,7 @@ for rid,P in R.items():
     legs=[]
     for n,d in P:
         e=E[n]; c=rnd(e['g'].coords)[::d]
-        nm=('Sidewalk beside '+e['side'] if e['k']=='side' and e['side'] else 'Palatka to Hawthorne path (SR 20)' if SR20(e) else RN[n][0] if n in RN else e['name']) or ({'trail':'Bike path','sidepath':'Roadside bike path','crossing':'Crossing','forest':'Campground / forest road'}.get(e['k'],'Unnamed road'))
+        nm=('Sidewalk beside '+e['side'] if e['k']=='side' and e['side'] else 'Palatka to Hawthorne path (SR 20)' if SR20(e) else RN[n][0] if n in RN else e['name']) or ({'trail':'Bike path','sidepath':'Roadside bike path','crossing':'Crossing','forest':'Unnamed forest road'}.get(e['k'],'Unnamed road'))
         pub='trail' if e['k'] in('trail','sidepath','crossing') else 'fdot' if e['inv'] else 'forest' if e['k']=='forest' or 'National Forest' in nm else 'tagged' if e['acc'] in('public','bike') else 'check'
         s='paved' if e['k'] in('trail','sidepath') else 'unpaved' if n in DIRT else SUR.get(e['surf'],'unknown')
         k=dict(n=nm,d=RN[n][1] if n in RN else '',k=e['k'],r=int(e['name'] in RAIL and e['k']=='trail'),a=e['aadt'],t=e.get('truck'),e=0 if e['k'] in('trail','crossing') else 20 if e['k']!='road' else EST.get(e['cls'],100),pub=pub,s=s)
