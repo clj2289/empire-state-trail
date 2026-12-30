@@ -1,4 +1,4 @@
-import json,pickle,shapely,numpy as np,pyarrow.parquet as pq,sys
+import collections,json,pickle,shapely,numpy as np,pyarrow.parquet as pq,sys
 from shapely.geometry import shape,box
 from pyproj import Transformer
 O=sys.argv[1]
@@ -20,16 +20,17 @@ RAIL={'Gainesville-Hawthorne State Trail':'Gainesville–Hawthorne State Trail',
 SR20=lambda e:e['cls']=='cycleway' and not e['name'] and e['g'].coords[0][0]<-81.86 and e['g'].coords[0][0]>-82.06 and e['g'].coords[0][1]<29.64
 # routes -> legs
 EST=dict(residential=100,living_street=50,unclassified=150,tertiary=400,secondary=1000,primary=8000,trunk=15000)   # same guesses as final.py
+import roadname,re; RN=roadname.build(E,sorted({n for P in R.values() for n,_ in P if E[n]['k'] in('road','forest')}))
 SUR=dict(paved='paved',unpaved='unpaved',dirt='unpaved',gravel='unpaved')
 out=[]
 for rid,P in R.items():
     legs=[]
     for n,d in P:
         e=E[n]; c=rnd(e['g'].coords)[::d]
-        nm=('Sidewalk beside '+e['side'] if e['k']=='side' and e['side'] else 'Palatka to Hawthorne path (SR 20)' if SR20(e) else e['name']) or (('Road '+'/'.join(e['refs'])) if e['refs'] else {'trail':'Bike path','sidepath':'Roadside bike path','crossing':'Crossing','forest':'Campground / forest road'}.get(e['k'],'Unnamed road'))
+        nm=('Sidewalk beside '+e['side'] if e['k']=='side' and e['side'] else 'Palatka to Hawthorne path (SR 20)' if SR20(e) else RN[n][0] if n in RN else e['name']) or ({'trail':'Bike path','sidepath':'Roadside bike path','crossing':'Crossing','forest':'Campground / forest road'}.get(e['k'],'Unnamed road'))
         pub='trail' if e['k'] in('trail','sidepath','crossing') else 'fdot' if e['inv'] else 'forest' if e['k']=='forest' or 'National Forest' in nm else 'tagged' if e['acc'] in('public','bike') else 'check'
         s='paved' if e['k'] in('trail','sidepath') else 'unpaved' if n in DIRT else SUR.get(e['surf'],'unknown')
-        k=dict(n=nm,k=e['k'],r=int(e['name'] in RAIL and e['k']=='trail'),a=e['aadt'],t=e.get('truck'),e=0 if e['k'] in('trail','crossing') else 20 if e['k']!='road' else EST.get(e['cls'],100),pub=pub,s=s)
+        k=dict(n=nm,d=RN[n][1] if n in RN else '',k=e['k'],r=int(e['name'] in RAIL and e['k']=='trail'),a=e['aadt'],t=e.get('truck'),e=0 if e['k'] in('trail','crossing') else 20 if e['k']!='road' else EST.get(e['cls'],100),pub=pub,s=s)
         if legs and all(legs[-1][x]==k[x] for x in k): legs[-1]['m']+=e['m']; legs[-1]['c']+=c[1:]
         else: legs.append(dict(k,m=e['m'],c=c))
     for l in legs: l['m']=round(l['m']/1609.344,3)
@@ -46,12 +47,24 @@ dump('routes',out)
 # aadt
 wide=shapely.union_all([shapely.LineString([(q[1],q[0]) for l in r['legs'] for q in l['c']]).simplify(.003).buffer(.17) for r in out]); shapely.prepare(wide)
 A=[]
+W2=collections.defaultdict(list)   # FDOT roadway id -> (start, end, number or name), numbers first
+for i,pre in((20,'US'),(15,'SR'),(2,'CR'),(13,'')):
+    for f in json.load(open(f'fdotnames/{i}.json')):
+        p=f['properties']; W2[p['ROADWAY']].append((p['BEGIN_POST'],p['END_POST'],f"{pre} {p['ROUTENUM']}" if pre else re.sub(r'\b(US|SR|CR)-',r'\1 ',p['NAME'].strip())))
+def tidy(n):   # FDOT writes local names in capitals and lists ramps as roads
+    if re.search(r' TO | FRM | FROM |RAMP',n): return ''
+    return re.sub(r"[A-Z][A-Z']+",lambda m:m[0] if m[0] in('US','SR','CR','NW','NE','SW','SE') else m[0].capitalize(),n)
+def rdname(p):
+    b=[(min(e,p['END_POST'])-max(s,p['BEGIN_POST']),n) for s,e,n in W2[p['ROADWAY']]]
+    for d,n in b:
+        if d>.5*(p['END_POST']-p['BEGIN_POST']): return {'SR 8':'I-10','SR 93':'I-75'}.get(n) or tidy(n)
+    return ''
 for f in json.load(open('fdot/aadt_2025_florida.geojson'))['features']:
     if not f['geometry']: continue
     g=shape(f['geometry'])
     if not wide.intersects(g): continue
     p=f['properties']; g=g.simplify(.00006)
-    for q in getattr(g,'geoms',[g]): A.append(dict(a=p['AADT'],t=p['TFCTR'],r=p['ROADWAY'],s=p['COSITE'],f=(p['DESC_FRM'] or '').strip(),o=(p['DESC_TO'] or '').strip(),c=rnd(q.coords)))
+    for q in getattr(g,'geoms',[g]): A.append(dict(a=p['AADT'],n=rdname(p),t=p['TFCTR'],r=p['ROADWAY'],s=p['COSITE'],f=(p['DESC_FRM'] or '').strip(),o=(p['DESC_TO'] or '').strip(),c=rnd(q.coords)))
 dump('aadt',A)
 near=shapely.union_all([shapely.LineString([(q[1],q[0]) for l in r['legs'] for q in l['c']]).simplify(.0005).buffer(.018) for r in out]); shapely.prepare(near)
 def grp(q,tol=.00006):

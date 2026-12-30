@@ -31,6 +31,7 @@ ol{list-style:none;margin:0;padding:0}li button{display:grid;grid-template-colum
 li i{align-self:stretch;border-radius:3px}li em{font-style:normal;color:#9a3b00;display:block;font-size:13px}
 .town{background:none;border:0;box-shadow:none;font:600 13px system-ui;color:#33443b;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;padding:0}.town:before{display:none}.far .sm{display:none}
 .n{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 12px/1 system-ui;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff}.n.on{font:700 13px/1 system-ui;color:#fff;background:#10201a;border:1.5px solid #fff;border-radius:5px;padding:4px 6px;text-shadow:none}
+.lead{position:absolute;height:2px;margin-top:-1px;background:#10201a;transform-origin:0 50%}.n.on.two{text-align:center;line-height:1.2}.n.on.two small{display:block;font:600 11.5px/1.2 system-ui;color:#ffe08a}.n.on.q{background:#46535a}
 .n.mm{font:700 12px/1 system-ui;color:#10201a;background:#fff;border:2px solid #10201a;border-radius:11px;padding:3px 6px;text-shadow:none}
 .n.rt{color:#fff;background:#007a40;border-radius:9px;padding:3px 8px;text-shadow:none;font-weight:600}.n.op{color:#3f7a12}
 .leaflet-popup-content{font:14px/1.45 system-ui}.leaflet-popup-content b{font-size:15px}
@@ -43,7 +44,7 @@ li i{align-self:stretch;border-radius:3px}li em{font-style:normal;color:#9a3b00;
 <section><h2>Traffic along this route</h2><div class="bar" id="bar"></div><div id="mix"></div>
 <p class="s" id="surf" style="margin-top:8px"></p>
 <button id="save">Save GPX</button> <span class="s" id="msg" role="status"></span></section>
-<section><h2>Map layers</h2><p class="s">Numbers are vehicles per day (AADT). Only named, off-road trails count as trail; sidewalks and bike lanes count as the road beside them. Purple pins are places to stay. White tags are miles from Rodman, and there are more as you zoom in. Dark tags are traffic on your route; at 1,000 or more a day they also give the length of that stretch. Green tags name the rail trails. Zoom in to see more. No number means FDOT has no count.</p><div id="layers"></div></section>
+<section><h2>Map layers</h2><p class="s">Numbers are vehicles per day (AADT). Only named, off-road trails count as trail; sidewalks and bike lanes count as the road beside them. Purple pins are places to stay. White tags are miles from Rodman, and there are more as you zoom in. Dark tags name each road on your route, with cars a day; at 1,000 or more they also give the length of that stretch. Gray tags have no count. Green tags name the rail trails. Zoom in to see more. No number means FDOT has no count.</p><div id="layers"></div></section>
 <section><h2>Check before you ride</h2>
 <p class="s">This route uses no road OpenStreetMap marks private. “Confirm public” means FDOT has no record of the road, so nothing independent shows it’s public. Tap one for a Street View link.</p>
 <p class="s">The route skips the unpaved Ocala National Forest roads. Most small roads have no surface listed anywhere, so some may still be sand or mud after rain.</p></section>
@@ -69,30 +70,35 @@ const len=(l,f)=>l.reduce((s,x)=>s+(f(x)?x.m:0),0),n1=x=>x.toFixed(1),avg=l=>Mat
 const info=l=>{const q=l.c[l.c.length>>1];return `<b>${esc(l.n)}</b><br>${l.m.toFixed(2)} mi on this route${(i=>i<0?'':(d=>`, from mile ${n1(d)} to ${n1(d+l.m)}`)(len(cur.legs.slice(0,i),()=>1)))(cur.legs.indexOf(l))}<br>${l.a!=null?l.a.toLocaleString()+' vehicles a day'+(l.t?`, ${l.t}% trucks`:''):band(l)>1?'No FDOT count, likely quiet':(l.r?'Rail trail, no cars':'Named trail, no cars')}<br>Surface: ${{paved:'paved',unpaved:'unpaved',unknown:'not mapped'}[l.s]}${l.pub=='check'?'<br><b>Confirm this road is public</b>':''}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${q[0]},${q[1]}">Street View here</a>`};
 // Traffic numbers: route tags first, then other roads, skipping any that would overlap.
 const TX=['','','','#1a7199','#1d4f96','#7d5600','#a84600','#9c0f26'],towns=[];const FR=[.5];for(let i=1;i<20;i++)FR.push(.5-i*.025,.5+i*.025);let AD=[],NT=[];
+const mc=document.createElement('canvas').getContext('2d'),wide=(t,f)=>{mc.font=f+' system-ui';return mc.measureText(t).width};
+const ab=s=>[['Road','Rd'],['Street','St'],['Avenue','Ave'],['Drive','Dr'],['Boulevard','Blvd'],['Highway','Hwy'],['Terrace','Ter'],['Lane','Ln']].reduce((t,[a,b])=>t.replace(new RegExp(`(\\S) ${a}(?= \\(|$| [NS][EW]$)`),`$1 ${b}`),s);
 const at=(c,f)=>{const P=c.map(q=>map.latLngToContainerPoint(q));let t=0,d=[0];for(let i=1;i<P.length;i++)d.push(t+=P[i].distanceTo(P[i-1]));const g=t*f;let i=1;while(i<P.length-1&&d[i]<g)i++;const k=(g-d[i-1])/((d[i]-d[i-1])||1);return P[i-1].add(P[i].subtract(P[i-1]).multiplyBy(k))};
 function nums(){NP.textContent='';if(!cur)return;const box=$('l-n'),on0=!box||box.checked;
  const z=map.getSize(),tw=towns.map(([t,a,b])=>{const p=map.latLngToContainerPoint([a,b]),w=t.length*3.8;return[p.x-w,p.y-9,p.x+w,p.y+9]}),took=[],seen=[],frag=document.createDocumentFragment();const ls=$('l-st');if(!ls||ls.checked)(S[cur.id]||[]).forEach(q=>q.p.forEach((s,j)=>{if(j&&map.getZoom()<9)return;const p=map.latLngToContainerPoint([s.y,s.x]);took.push([p.x-14,p.y-14,p.x+14,p.y+14])}));
- const put=(c,v,id,on,mi)=>{const nm=typeof v=='string',t=v.toLocaleString()+(mi?` · ${mi<.1?'<0.1':n1(mi)} mi`:''),w=t.length*(on&&!nm?4.2:3.6)+(on?9:3),h=on?13:8;
-  const near1=mi&&map.getZoom()>=11?[[0,-28],[0,28],[-w-18,0],[w+18,0],[-w-10,28],[w+10,28],[-w-10,-28],[w+10,-28],[0,46],[0,-46],[-w-18,46],[w+18,-46]]:[];
+ const put=(c,v,id,on,mi,rd)=>{const nm=typeof v=='string'&&rd==null,t=v==null?'':v.toLocaleString()+(rd!=null&&rd.n?' a day':'')+(mi?` · ${mi<.1?'<0.1':n1(mi)} mi`:''),two=rd&&rd.n&&t;
+  const w=rd?Math.max(rd.n?wide(rd.n,'700 13px'):0,t?wide(t,(two?'600 11.5px':'700 13px')):0)/2+9:t.length*3.6+(on?9:3),h=two?20:on?13:8;
+  const y1=h+15,near1=(mi&&map.getZoom()>=11)||(rd&&map.getZoom()>=13)?[[0,-y1],[0,y1],[-w-18,0],[w+18,0],[-w-10,y1],[w+10,y1],[-w-10,-y1],[w+10,-y1],[0,y1+18],[0,-y1-18],[-w-18,y1+18],[w+18,-y1-18]]:[];
   for(const f of [...FR,...near1]){const p=f.length?at(c,.5).add(f):at(c,f);if(f.length&&line2.some(([a,b])=>[-w,-w/2,0,w/2,w].some(o=>L.LineUtil.pointToSegmentDistance(p.add([o,0]),a,b)<h+3)))continue;if(p.x<w||p.y<h||p.x>z.x-w||p.y>z.y-h)continue;
-   if(seen.some(s=>s[2]==id&&Math.hypot(s[0]-p.x,s[1]-p.y)<(nm?420:on?90:170)))return;
+   if(seen.some(s=>(s[2]==id||id.c&&s[2].a==id.a&&s[2].n==id.n)&&Math.hypot(s[0]-p.x,s[1]-p.y)<(nm?420:on?90:170)))return;
    const b=[p.x-w,p.y-h,p.x+w,p.y+h];if((on?took:took.concat(tw)).some(k=>b[0]<k[2]&&b[2]>k[0]&&b[1]<k[3]&&b[3]>k[1]))continue;
    if(!on&&!nm&&line2.some(([a,c])=>L.LineUtil.pointToSegmentDistance(p,a,c)<h+7))continue;
-   took.push(b);seen.push([p.x,p.y,id]);const q=map.containerPointToLayerPoint(p),e=document.createElement('span');e.className=nm?(on?'n rt':'n op'):on?'n on':'n';e.textContent=t;e.style.left=q.x+'px';e.style.top=q.y+'px';if(!on&&!nm)e.style.color=TX[band({a:v})];frag.append(e);return}};
+   took.push(b);seen.push([p.x,p.y,id]);const q=map.containerPointToLayerPoint(p),e=document.createElement('span');e.className=nm?(on?'n rt':'n op'):on?'n on'+(two?' two':'')+(v==null?' q':''):'n';if(two){const s=document.createElement('small');s.textContent=t;e.append(rd.n,s)}else e.textContent=rd&&rd.n||t;if(f.length){const o=at(c,.5),d=p.subtract(o),k=document.createElement('i');k.className='lead';k.style.cssText=`left:${q.x-d.x}px;top:${q.y-d.y}px;width:${Math.hypot(d.x,d.y)}px;transform:rotate(${Math.atan2(d.y,d.x)}rad)`;frag.prepend(k)}
+   e.style.left=q.x+'px';e.style.top=q.y+'px';if(!on&&!nm)e.style.color=TX[band({a:id.a})];frag.append(e);return}};
  // Keep other roads' numbers off the route line, so none reads as traffic on the trail.
  const rp=cur.legs.flatMap(l=>l.c).map(q=>map.latLngToContainerPoint(q)),line2=[];for(let i=1,a=rp[0];i<rp.length;i++)if(rp[i].distanceTo(a)>6||i==rp.length-1){if(Math.max(a.x,rp[i].x)>-20&&Math.min(a.x,rp[i].x)<z.x+20&&Math.max(a.y,rp[i].y)>-20&&Math.min(a.y,rp[i].y)<z.y+20)line2.push([a,rp[i]]);a=rp[i]}
  const vb=map.getBounds(),vis=c=>vb.intersects(L.latLngBounds(c));
- // Join back-to-back pieces with the same count, so a busy tag gives the whole stretch.
- const runs=[];let pr=null;for(const l of cur.legs){if(pr&&l.a!=null&&pr.a==l.a){pr.m+=l.m;pr.c=pr.c.concat(l.c.slice(1))}else runs.push(pr={a:l.a,n:l.n,m:l.m,c:l.c})}
- const tag=f=>{if(on0)runs.filter(l=>l.a!=null&&f(l)&&vis(l.c)).sort((a,b)=>(b.a>=1000)-(a.a>=1000)||b.m-a.m).forEach(l=>l.a>=1000?put(l.c,l.a,'r'+runs.indexOf(l),1,l.m):put(l.c,l.a,l.a,1))};
+ // Join back-to-back pieces of one road with the same count, so a busy tag gives the whole stretch.
+ const runs=[];let pr=null;for(const l of cur.legs){if(l.k!='road'&&l.k!='forest'){pr=null;continue}if(pr&&pr.a==l.a&&(pr.n==l.n||l.d&&pr.d==l.d)){pr.m+=l.m;pr.c=pr.c.concat(l.c.slice(1));if(l.n.length>pr.n.length)pr.n=l.n}else runs.push(pr={a:l.a,n:l.n,d:l.d,m:l.m,c:l.c})}
+ const Z0=map.getZoom(),lb=$('l-rn'),on1=!lb||lb.checked,inn=vb.pad(.1),clip=c=>{if(Z0<11)return c;const i=c.findIndex(q=>inn.contains(q));if(i<0)return c;let j=c.length-1;while(!inn.contains(c[j]))j--;return c.slice(Math.max(0,i-1),j+2)};
+ const tag=f=>{if(on0||on1)runs.filter(l=>(on1&&(Z0>=9.5||l.a>=1000)||l.a!=null&&on0)&&f(l)&&vis(l.c)).sort((a,b)=>(b.a>=1000)-(a.a>=1000)||b.m-a.m).forEach(l=>put(clip(l.c),on0?l.a:null,l.a>=1000?'r'+runs.indexOf(l):on1?l.n:l.a,1,on0&&l.a>=1000?l.m:0,{n:on1&&(Z0>=9.5||l.a>=1000)?ab(l.n):''}))};
  // Busy stretches get their tags first (only the long ones when zoomed out), then mile markers, then the rest.
- const first=l=>l.a>=1000&&(l.m>=1||map.getZoom()>=11);tag(first);
+ const first=l=>l.a>=1000&&(l.m>=1||Z0>=11);tag(first);
  const lm=$('l-mm');if(!lm||lm.checked){const Z=map.getZoom(),st=Z<9?20:Z<10.5?10:Z<12?5:1;let d=0,m=st;for(const l of cur.legs){for(;m<=d+l.m;m+=st){const p=at(l.c,(m-d)/l.m),t='mi '+m,w=t.length*3.6+7,b=[p.x-w,p.y-11,p.x+w,p.y+11];
   if(p.x<0||p.y<0||p.x>z.x||p.y>z.y||took.some(k=>b[0]<k[2]&&b[2]>k[0]&&b[1]<k[3]&&b[3]>k[1]))continue;
   took.push(b);const q=map.containerPointToLayerPoint(p),e=document.createElement('span');e.className='n mm';e.textContent=t;e.style.left=q.x+'px';e.style.top=q.y+'px';frag.append(e)}d+=l.m}}
  tag(l=>!first(l));
  const lr=$('l-r');if(lr&&lr.checked)NT.filter(x=>vis(x.c)).sort((a,b)=>b.r-a.r||b.c.length-a.c.length).forEach(x=>put(x.c,x.n,x.n,x.r));
- const lt=$('l-t');if(on0&&(!lt||lt.checked))AD.filter(x=>vis(x.c)).sort((a,b)=>b.c.length-a.c.length).forEach(x=>put(x.c,x.a,x.a,0));
+ const lt=$('l-t');if(on0&&(!lt||lt.checked))AD.filter(x=>vis(x.c)).sort((a,b)=>b.c.length-a.c.length).forEach(x=>put(x.c,on1&&Z0>=12&&x.n?`${ab(x.n)} · ${x.a.toLocaleString()}`:x.a,x,0,0,0));
  NP.append(frag)}
 map.on('moveend',nums);const far=()=>$('map').classList.toggle('far',map.getZoom()<9);map.on('zoomend',far);far();
 function show(id){cur=R.find(r=>r.id==id);if(rl)rl.remove();if(sel){sel.remove();sel=null}map.closePopup();
@@ -134,14 +140,14 @@ $('save').onclick=async()=>{if(!cur)return;const f=`rodman-southwood-${cur.id}.g
  L.polygon(F,{renderer:cv.ground,stroke:false,fillColor:'#cfe3c8',fillOpacity:.8,interactive:false}).addTo(map);
  W.forEach(w=>w.c.length&&L.polygon(w.c.map(x=>[x]),{renderer:cv.ground,stroke:false,fillColor:'#a9d0e6',fillOpacity:1,interactive:false}).addTo(map));
  const tr=L.layerGroup();A.sort((a,b)=>a.a-b.a).forEach(r=>line(r.c,'traffic',{color:B[band(r)][2],weight:r.a<1000?1.8:r.a<5000?2.5:3.5,opacity:.8}).addTo(tr));
- AD=A;NT=N;const rail=L.layerGroup();for(const x of N){line(x.c,'traffic',{color:'#fff',weight:x.r?8:5}).addTo(rail);line(x.c,'traffic',{color:x.r?'#00904c':'#8fce5c',weight:x.r?5:3}).addTo(rail)}const none={addTo(){},remove(){}};const defs=[['st','Places to stay','#7a1f6b;height:14px;border-radius:7px',SL,1],['mm','Mile markers from Rodman','#fff;height:12px;border-radius:6px;box-shadow:inset 0 0 0 2px #10201a',none,1],['n','Vehicles per day (numbers)','#10201a',none,1],['t','FDOT traffic counts','#ee7a1c',tr,1],['r','Rail trails','#00904c',rail,1],['tr','Other named trails','#8fce5c',line(T,'quiet',{color:'#8fce5c',weight:2}),1],['u','Uncounted roads near the route','#8b9aa3',line(U,'quiet',{color:'#8b9aa3',weight:1,opacity:.6}),1],['p','Roads marked private','#7b2fa0',line(V,'quiet',{color:'#7b2fa0',weight:2.5}),0]];
+ AD=A;NT=N;const rail=L.layerGroup();for(const x of N){line(x.c,'traffic',{color:'#fff',weight:x.r?8:5}).addTo(rail);line(x.c,'traffic',{color:x.r?'#00904c':'#8fce5c',weight:x.r?5:3}).addTo(rail)}const none={addTo(){},remove(){}};const defs=[['st','Places to stay','#7a1f6b;height:14px;border-radius:7px',SL,1],['mm','Mile markers from Rodman','#fff;height:12px;border-radius:6px;box-shadow:inset 0 0 0 2px #10201a',none,1],['rn','Road names','#46535a',none,1],['n','Vehicles per day (numbers)','#10201a',none,1],['t','FDOT traffic counts','#ee7a1c',tr,1],['r','Rail trails','#00904c',rail,1],['tr','Other named trails','#8fce5c',line(T,'quiet',{color:'#8fce5c',weight:2}),1],['u','Uncounted roads near the route','#8b9aa3',line(U,'quiet',{color:'#8b9aa3',weight:1,opacity:.6}),1],['p','Roads marked private','#7b2fa0',line(V,'quiet',{color:'#7b2fa0',weight:2.5}),0]];
  $('layers').innerHTML=defs.map(d=>`<label class="k"><input type="checkbox" id="l-${d[0]}" ${d[4]?'checked':''}><i style="background:${d[2]}"></i>${d[1]}</label>`).join('');
  defs.forEach(d=>{const i=$('l-'+d[0]);if(i.checked)d[3].addTo(map);i.onchange=()=>{i.checked?d[3].addTo(map):d[3].remove();nums()}});nums();
  const PV=V.map(c=>({c}));
  map.on('click',e=>{let r=near(cur.legs,e.latlng,12),h;if(r)h=info(r);
   else if($('l-p').checked&&near(PV,e.latlng,8))h='<b>Marked private</b><br>Tagged private in OpenStreetMap';
   else if($('l-r').checked&&(r=near(N,e.latlng,8)))h=`<b>${esc(r.n)}</b><br>${r.r?'Rail trail':'Mapped as a separate path beside the highway. Not checked on the ground.'}`;
-  else if($('l-t').checked&&(r=near(A,e.latlng,10)))h=`<b>${r.a.toLocaleString()} vehicles a day</b><br>${esc(r.f)} to ${esc(r.o)}<br>${r.t}% trucks. FDOT site ${esc(r.s)}, roadway ${esc(r.r)}`;
+  else if($('l-t').checked&&(r=near(A,e.latlng,10)))h=`<b>${esc(r.n||'Road')}</b><br>${r.a.toLocaleString()} vehicles a day<br>${esc(r.f)} to ${esc(r.o)}<br>${r.t}% trucks. FDOT site ${esc(r.s)}, roadway ${esc(r.r)}`;
   if(h)L.popup().setLatLng(e.latlng).setContent(h).openOn(map)});
  document.body.dataset.ready=1;
 }catch(e){$('routes').textContent=`Couldn’t load the map data (${e.message}). Open this page through a web server, not as a file.`}})();
