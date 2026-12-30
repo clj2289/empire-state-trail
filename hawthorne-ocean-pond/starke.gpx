@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="route planner" xmlns="http://www.topografix.com/GPX/1/1">
 <wpt lat="29.9575" lon="-82.1062"><name>Best Western Starke</name></wpt>
+<wpt lat="30.3312" lon="-82.75903"><name>Suwannee Bicycle Association HQ</name></wpt>
 <wpt lat="30.333" lon="-82.7731"><name>Stephen Foster State Park</name></wpt>
 <wpt lat="30.33" lon="-82.7551"><name>White Springs B&amp;B</name></wpt>
 <wpt lat="30.3983" lon="-83.3572"><name>Best Western Plus Madison</name></wpt>
 <wpt lat="30.4667" lon="-83.4135"><name>Unity House B&amp;B</name></wpt>
 <wpt lat="30.3965" lon="-83.369"><name>Ragans Family Campground</name></wpt>
-<trk><name>Starke (Best Western) to Southwood</name><trkseg>
+<trk><name>Starke to Southwood</name><trkseg>
 <trkpt lat="29.95777" lon="-82.1066"/>
 <trkpt lat="29.95777" lon="-82.1066"/>
 <trkpt lat="29.95796" lon="-82.10653"/>
@@ -1777,27 +1778,6 @@
 <trkpt lat="30.33503" lon="-82.76886"/>
 <trkpt lat="30.3352" lon="-82.76901"/>
 <trkpt lat="30.33558" lon="-82.76934"/>
-<trkpt lat="30.33604" lon="-82.76975"/>
-<trkpt lat="30.33613" lon="-82.76995"/>
-<trkpt lat="30.33585" lon="-82.7701"/>
-<trkpt lat="30.33577" lon="-82.77015"/>
-<trkpt lat="30.33568" lon="-82.7702"/>
-<trkpt lat="30.33531" lon="-82.77033"/>
-<trkpt lat="30.33524" lon="-82.77034"/>
-<trkpt lat="30.33507" lon="-82.77038"/>
-<trkpt lat="30.33477" lon="-82.77037"/>
-<trkpt lat="30.33454" lon="-82.77036"/>
-<trkpt lat="30.33437" lon="-82.77033"/>
-<trkpt lat="30.33409" lon="-82.77024"/>
-<trkpt lat="30.33416" lon="-82.77003"/>
-<trkpt lat="30.33451" lon="-82.77012"/>
-<trkpt lat="30.3348" lon="-82.77016"/>
-<trkpt lat="30.33502" lon="-82.77015"/>
-<trkpt lat="30.33522" lon="-82.77012"/>
-<trkpt lat="30.33528" lon="-82.77011"/>
-<trkpt lat="30.33547" lon="-82.77004"/>
-<trkpt lat="30.33568" lon="-82.76993"/>
-<trkpt lat="30.33576" lon="-82.7699"/>
 <trkpt lat="30.33604" lon="-82.76975"/>
 <trkpt lat="30.33613" lon="-82.76995"/>
 <trkpt lat="30.33616" lon="-82.77002"/>

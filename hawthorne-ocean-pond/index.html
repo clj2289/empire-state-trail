@@ -56,7 +56,7 @@ li i{align-self:stretch;border-radius:3px}li em{font-style:normal;color:#9a3b00;
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const B=[['rail','Rail trail','#00904c'],['trail','Other named trail','#8fce5c'],['none','No count, likely quiet','#8b9aa3'],[500,'Under 500 a day','#6cbcec'],[1000,'500 to 999','#2468b8'],[2000,'1,000 to 1,999','#f0b429'],[5000,'2,000 to 4,999','#ee7a1c'],[1e9,'5,000 and up','#b5122b']];
 const band=l=>l.k=='trail'?(l.r?0:1):l.a==null?2:B.findIndex((b,i)=>i>2&&l.a<b[0]);
-const M={starke:['Start at Best Western, Starke','79 miles to Stephen Foster, 63 to the Best Western Plus in Madison, then 87 to Southwood. About 21 miles are dirt, most of them between miles 46 and 67.'],
+const M={starke:['Start at Best Western, Starke','78 miles to the Suwannee Bicycle Association in White Springs, 64 to the Best Western Plus in Madison, then 87 to Southwood. About 21 miles are dirt, most of them between miles 46 and 67.'],
 foster:['Rodman: Holiday Inn Express','Nights at the Holiday Inn Express in Starke, Stephen Foster and the Best Western Plus in Madison, then Tram Road into Southwood. About 22 miles are dirt, most of them between Starke and Stephen Foster.'],
 fosterbw:['Rodman: Best Western','Nights at the Best Western in Starke, Stephen Foster and the Best Western Plus in Madison, then Tram Road into Southwood. About 21 miles are dirt, most of them between Starke and Stephen Foster.'],
 low:['Rodman: lowest traffic','The fewest cars I could find. About 40 miles are dirt, so expect slow going after rain.'],paved:['Rodman: mostly paved','Only 6 miles of known dirt, but more cars.'],
